@@ -55,6 +55,9 @@
   let MENU = { categories: [], items: [], groupNotes: {} }, CREDITS = [];
   const BY = {};
   const CAT_IMG = { 'Starters': 'onion-bhaji', 'Tandoori': 'tandoori-chicken', 'Chicken Tikka': 'chicken-tikka', 'Jalfrazi, Khorai & Chatoki': 'jalfrezi', 'Vegetarian': 'dal', 'Mossala & Passanda': 'tikka-masala', "Balti & Chef's Selection": 'lamb-curry', 'Curries': 'prawn-curry', 'Dansak & Patia': 'saag', 'Biriany': 'biryani', 'Cottage Specials & Thali': 'tandoor', 'Rice, Nan & Sides': 'naan' };
+  const COLD = new Set(['chips', 'nuggets', 'raita', 'papadum', 'chutneys', 'prawn-cocktail', 'chaat', 'samosa', 'pakora', 'onion-bhaji', 'butterfly-prawn']);
+  const dimg = (i, big) => { const id = i.img; if (!id) return `<span class="noimg">${esc(i.name)}</span>`; return `<img src="img/dish/${id}-${big ? 1200 : 480}.jpg" srcset="img/dish/${id}-480.jpg 480w, img/dish/${id}-1200.jpg 1200w" sizes="${big ? '(max-width:560px) 100vw, 520px' : '(max-width:560px) 120px, (max-width:900px) 45vw, 290px'}" alt="Example: ${esc(i.name)}" loading="${big ? 'eager' : 'lazy'}" decoding="async">`; };
+  const cine = (i, big) => `<span class="cine${big ? ' big' : ''}">${dimg(i, big)}${COLD.has(i.kind) || !i.img ? '' : '<i class="steam" aria-hidden="true"><b></b><b></b><b></b></i>'}<i class="glint" aria-hidden="true"></i></span>`;
   const img = (id, sizes = '(max-width:900px) 100vw, 50vw', alt = '') => `<img src="img/food/${id}-800.jpg" srcset="img/food/${id}-800.jpg 800w, img/food/${id}-1600.jpg 1600w" sizes="${sizes}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
   const HEAT = ['Very mild', 'Mild', 'Medium', 'Fairly hot', 'Hot', 'Very hot', 'Extra hot'];
   const heatBadge = h => h ? `<span class="hb h${Math.max(0, HEAT.indexOf(h) - 1)}">${esc(h)}</span>` : '';
@@ -95,6 +98,7 @@
   function openSheet(view, html) {
     lastFocus = lastFocus || document.activeElement;
     const sh = $('#sheet'); sh.dataset.view = view; $('#sheetBody').innerHTML = html; sh.hidden = false; $('#veil').hidden = false;
+    if (!rm) $$('.cine', sh).forEach(c => c.classList.add('inview'));
     document.body.style.overflow = 'hidden';
     const f = sh.querySelector('h2'); if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); }
   }
@@ -114,11 +118,11 @@
   }
   function dishRow(i, opts) {
     const desc = i.desc && i.desc !== i.heat ? esc(i.desc) : '';
-    return `<div class="dish" data-t="${esc((i.name + ' ' + i.desc + ' ' + i.cat + ' ' + i.group).toLowerCase())}" data-h="${esc(i.heat || '')}">
-      <button class="dn" data-open="${i.id}">${esc(i.name)}${heatBadge(i.heat)}</button>
-      <span class="pr">${opts ? 'from ' : ''}${money(i.price)}</span>
-      <button class="add" data-${opts ? 'open' : 'add'}="${i.id}" aria-label="${opts ? 'Choose options for' : 'Add'} ${esc(i.name)}">+</button>
-      ${desc ? `<span class="dd">${desc}</span>` : ''}</div>`;
+    return `<article class="dish dc v${(+String(i.id).replace(/\D/g, '') || 0) % 4}" data-t="${esc((i.name + ' ' + i.desc + ' ' + i.cat + ' ' + i.group).toLowerCase())}" data-h="${esc(i.heat || '')}">
+      <button class="dc-img" data-open="${i.id}" aria-label="See ${esc(i.name)}" tabindex="-1">${cine(i)}</button>
+      <div class="dc-b"><button class="dn" data-open="${i.id}">${esc(i.name)}</button>${heatBadge(i.heat)}
+      ${desc ? `<p class="dd">${desc}</p>` : ''}
+      <div class="dc-f"><span class="pr">${opts ? 'from ' : ''}${money(i.price)}</span><button class="add" data-${opts ? 'open' : 'add'}="${i.id}" aria-label="${opts ? 'Choose options for' : 'Add'} ${esc(i.name)}">+</button></div></div></article>`;
   }
   function renderMenu() {
     const fam = curryFamilies();
@@ -129,7 +133,7 @@
       html += `<section class="mcat" id="${id}" data-cat><div class="mcat-h">${img(CAT_IMG[c.name] || 'tandoor', '160px', '')}<div><h3>${esc(c.name)}</h3>${c.note ? `<p>${esc(c.note)}</p>` : ''}</div></div>`;
       if (c.name === 'Curries') {
         html += '<div class="dishes">';
-        Object.entries(fam).forEach(([g, list]) => { const base = list.slice().sort((a, b) => a.price - b.price)[0]; html += dishRow({ ...base, name: g === 'Curry' ? 'Curry' : g, desc: base.desc }, true).replace(`data-open="${base.id}"`, `data-fam="${esc(g)}"`).replace(`data-open="${base.id}"`, `data-fam="${esc(g)}"`); });
+        Object.entries(fam).forEach(([g, list]) => { const base = list.slice().sort((a, b) => a.price - b.price)[0]; html += dishRow({ ...base, name: g === 'Curry' ? 'Curry' : g, desc: base.desc }, true).split(`data-open="${base.id}"`).join(`data-fam="${esc(g)}"`); });
         html += '</div>';
       } else {
         let g = null, open = false;
@@ -141,10 +145,17 @@
       }
       html += '</section>';
     });
+    html = html.split('<div class="dishes">').join('<div class="dishes dgrid">');
     $('#tabs').innerHTML = tabs; $('#mlist').innerHTML = html + '<p class="empty" id="mEmpty" hidden>No dishes match. Try another word, or clear the heat filter.</p>';
     $('#menuMeta').textContent = `${MENU.items.length} dishes across ${MENU.categories.length} sections. Prices from the restaurant's own menu.`;
     $('#heatF').innerHTML = ['All', 'Mild', 'Medium', 'Hot'].map(h => `<button class="chip" data-heat="${h === 'All' ? '' : h}" aria-pressed="${h === 'All'}">${h === 'All' ? 'Any heat' : h === 'Mild' ? 'Mild' : h === 'Medium' ? 'Medium' : 'Hot and above'}</button>`).join('');
-    spy();
+    spy(); liveCards();
+  }
+  let liveIO = null;
+  function liveCards() {
+    if (rm || !('IntersectionObserver' in window)) return;
+    liveIO = liveIO || new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('inview', e.isIntersecting)), { rootMargin: '60px 0px' });
+    $$('.cine').forEach(c => liveIO.observe(c));
   }
   const heatMatch = h => !heatF || (heatF === 'Mild' ? /mild/i.test(h) : heatF === 'Medium' ? h === 'Medium' || h === 'Fairly hot' : ['Hot', 'Very hot', 'Extra hot'].includes(h));
   function filterMenu() {
@@ -165,7 +176,7 @@
   function openDish(id) {
     const i = BY[id]; if (!i) return;
     let qty = 1;
-    const draw = () => openSheet('dish', `${img(CAT_IMG[i.cat] || 'tandoor', '520px', 'Example of ' + i.cat).replace('<img', '<img class="hero-img"')}
+    const draw = () => openSheet('dish', `${cine(i, true)}
       <h2 id="sheetTitle">${esc(i.name)}</h2>
       <p class="note">${esc(i.cat)}${i.group && i.group !== i.cat ? ' \u00b7 ' + esc(i.group) : ''}${i.heat ? ' \u00b7 ' + esc(i.heat) : ''}</p>
       ${i.desc && i.desc !== i.heat ? `<p>${esc(i.desc)}</p>` : ''}${MENU.groupNotes[i.group] ? `<p class="note">${esc(MENU.groupNotes[i.group])}</p>` : ''}
@@ -178,8 +189,8 @@
   function openFamily(g) {
     const list = curryFamilies()[g]; if (!list) return; let sel = list[0].id, qty = 1;
     const it = () => BY[sel];
-    openSheet('dish', `${img('prawn-curry', '520px', 'Example of a curry').replace('<img', '<img class="hero-img"')}
-      <h2 id="sheetTitle">${esc(g === 'Curry' ? 'Curry' : g)}</h2><p class="note">${esc(list[0].desc)}${list[0].heat ? ' \u00b7 ' + esc(list[0].heat) : ''}</p>
+    openSheet('dish', `${cine(list[0], true)}
+      <h2 id="sheetTitle">${esc(g === 'Curry' ? 'Curry' : g)}</h2><p class="note">${esc(list[0].desc)}${list[0].heat && list[0].heat !== list[0].desc ? ' \u00b7 ' + esc(list[0].heat) : ''}</p>
       <div class="opts" role="radiogroup" aria-label="Choose your main ingredient">${list.map((x, k) => `<label class="opt"><span style="color:var(--ink)"><input type="radio" name="fam" value="${x.id}" ${k ? '' : 'checked'}> ${esc(x.protein || x.name)}</span><span>${money(x.price)}</span></label>`).join('')}</div>
       <div class="foot-row"><div class="qty"><button data-q="-1" aria-label="One fewer">\u2212</button><b id="dq">1</b><button data-q="1" aria-label="One more">+</button></div><button class="btn p" id="dAdd">ADD \u00b7 ${money(list[0].price)}</button></div>`);
     const upd = () => { $('#dq').textContent = qty; $('#dAdd').textContent = 'ADD \u00b7 ' + money(it().price * qty); };
@@ -433,6 +444,7 @@
       MENU = m; CREDITS = c; MENU.items.forEach(i => BY[i.id] = i);
       cart = cart.filter(l => l.key.startsWith('set:') ? l.key.split(':').slice(1).every(id => BY[id]) : BY[l.key]);
       renderMenu(); renderSections(); drawCart();
+      ICT.menu = MENU; ICT.openDish = openDish; ICT.addItem = addItem; dispatchEvent(new Event('ict:menu'));
     } catch (e) { $('#mlist').innerHTML = '<p class="warn">The menu couldn\'t load. Please call 01273 453379 to order.</p>'; }
     connectSettings();
   }

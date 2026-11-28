@@ -1,0 +1,17 @@
+[
+ {
+  "cut": "onion-bhaji",
+  "name": "Onion Bhajee",
+  "dish": "Onion Bhajee",
+  "note": "Crisp onion fritters with a sharp tomato relish.",
+  "example": true,
+  "steam": true
+ },
+ {
+  "cut": "chicken-tikka",
+  "name": "Chicken Tikka",
+  "dish": "Chicken Tikka",
+  "note": "Marinated, then charred in the tandoor. Served with green salad and mint sauce.",
+  "example": true
+ }
+]

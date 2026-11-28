@@ -138,5 +138,65 @@
 "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
 "source": "https://commons.wikimedia.org/wiki/File:Shrimp_Biriyani.JPG",
 "changes": "Cropped, colour graded and resized"
+},
+{
+"id": "madras",
+"alt": "Madras curry",
+"title": "Madras Curry.JPG",
+"author": "Miansari66",
+"license": "CC0",
+"licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+"source": "https://commons.wikimedia.org/wiki/File:Madras_Curry.JPG",
+"changes": "Cropped, colour graded and resized"
+},
+{
+"id": "vindaloo",
+"alt": "Vindaloo at the table",
+"title": "Kuřecí vindalú.jpg",
+"author": "I would appreciate being notified if you use my work outside Wikimedia.\nMore of ",
+"license": "CC BY-SA 3.0",
+"licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+"source": "https://commons.wikimedia.org/wiki/File:Ku%C5%99ec%C3%AD_vindal%C3%BA.jpg",
+"changes": "Cropped, colour graded and resized"
+},
+{
+"id": "bhuna",
+"alt": "Bhuna",
+"title": "Kala bhuna 2.jpg",
+"author": "Dolon Prova",
+"license": "CC BY-SA 4.0",
+"licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+"source": "https://commons.wikimedia.org/wiki/File:Kala_bhuna_2.jpg",
+"changes": "Cropped, colour graded and resized"
+},
+{
+"id": "dopiaza",
+"alt": "Dopiaza",
+"title": "Mutton Dopiaza.jpg",
+"author": "赤猫法師",
+"license": "CC BY-SA 4.0",
+"licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+"source": "https://commons.wikimedia.org/wiki/File:Mutton_Dopiaza.jpg",
+"changes": "Cropped, colour graded and resized"
+},
+{
+"id": "rogan",
+"alt": "Rogan with tomatoes",
+"title": "Mutton rogan josh.jpg",
+"author": "stu_spivack",
+"license": "CC BY-SA 2.0",
+"licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+"source": "https://commons.wikimedia.org/wiki/File:Mutton_rogan_josh.jpg",
+"changes": "Cropped, colour graded and resized"
+},
+{
+"id": "korma",
+"alt": "Creamy korma",
+"title": "Assamese Chicken Korma.jpg",
+"author": "Msasag",
+"license": "CC BY-SA 4.0",
+"licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+"source": "https://commons.wikimedia.org/wiki/File:Assamese_Chicken_Korma.jpg",
+"changes": "Cropped, colour graded and resized"
 }
 ]
