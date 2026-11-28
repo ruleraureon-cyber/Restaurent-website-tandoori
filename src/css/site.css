@@ -303,10 +303,10 @@ pre.ticket{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;backg
 .cine{position:relative;display:block;overflow:hidden;aspect-ratio:3/2;background:#1b130e;isolation:isolate}
 .cine img{width:100%;height:100%;object-fit:cover;transform:scale(1.06);will-change:transform}
 .cine::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(10,6,4,.55));pointer-events:none}
-.cine.inview img{animation:drift 17s ease-in-out infinite alternate}
+.cine.inview img{animation:dishdrift 17s ease-in-out infinite alternate}
 .dc:nth-child(3n+2) .cine.inview img{animation-duration:21s;animation-direction:alternate-reverse}
 .dc:nth-child(3n) .cine.inview img{animation-duration:19s;animation-delay:-6s}
-@keyframes drift{0%{transform:scale(1.06) translate3d(-1.4%,.9%,0)}100%{transform:scale(1.17) translate3d(1.6%,-1.2%,0)}}
+@keyframes dishdrift{0%{transform:scale(1.04) translate3d(-.6%,.4%,0)}100%{transform:scale(1.1) translate3d(.6%,-.5%,0)}}
 .steam{position:absolute;inset:0;pointer-events:none;z-index:1}
 .steam b{position:absolute;bottom:-25%;left:30%;width:42%;height:75%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,246,232,.32),rgba(255,246,232,.12) 55%,transparent);opacity:0}
 .steam b:nth-child(2){left:52%;width:34%}
@@ -334,11 +334,9 @@ pre.ticket{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;backg
 }
 .dish.dc{align-items:stretch}
 .dc.v1 .cine{transform:scaleX(-1)}
-.dc.v2 .cine img{object-position:30% 35%}
-.dc.v2 .cine.inview img{animation-name:drift2}
+.dc.v2 .cine.inview img{animation-name:dishdrift2}
 .dc.v3 .cine{transform:scaleX(-1)}
-.dc.v3 .cine img{object-position:70% 60%}
-@keyframes drift2{0%{transform:scale(1.22) translate3d(2%,1.5%,0)}100%{transform:scale(1.1) translate3d(-1.5%,-1%,0)}}
+@keyframes dishdrift2{0%{transform:scale(1.1) translate3d(.6%,.4%,0)}100%{transform:scale(1.04) translate3d(-.5%,-.4%,0)}}
 
 /* SIGNATURE DISHES: 3D turntable */
 .showcase-band{background:radial-gradient(80% 70% at 50% 60%,#2b1910,var(--bg) 75%)}
@@ -426,13 +424,13 @@ h2 .w>span{display:inline-block;transform-origin:50% 100%}
 /* PREMIUM GLOWING BACKGROUND: slow drifting copper and gold light behind everything */
 .aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .aurora i{position:absolute;width:70vmax;height:70vmax;border-radius:50%;opacity:.5;will-change:transform}
-.aurora i:nth-child(1){left:-20vmax;top:-25vmax;background:radial-gradient(closest-side,rgba(194,122,68,.22),transparent);animation:drift1 34s ease-in-out infinite alternate}
-.aurora i:nth-child(2){right:-25vmax;top:20vh;background:radial-gradient(closest-side,rgba(201,164,92,.16),transparent);animation:drift2 41s ease-in-out infinite alternate}
-.aurora i:nth-child(3){left:10vw;bottom:-35vmax;background:radial-gradient(closest-side,rgba(150,52,30,.2),transparent);animation:drift3 47s ease-in-out infinite alternate}
-.aurora i:nth-child(4){left:40vw;top:30vh;width:40vmax;height:40vmax;background:radial-gradient(closest-side,rgba(255,200,140,.08),transparent);animation:drift2 29s ease-in-out infinite alternate-reverse}
-@keyframes drift1{to{transform:translate3d(30vw,25vh,0) scale(1.2)}}
-@keyframes drift2{to{transform:translate3d(-35vw,-15vh,0) scale(.85)}}
-@keyframes drift3{to{transform:translate3d(25vw,-30vh,0) scale(1.15)}}
+.aurora i:nth-child(1){left:-20vmax;top:-25vmax;background:radial-gradient(closest-side,rgba(194,122,68,.22),transparent);animation:aur1 34s ease-in-out infinite alternate}
+.aurora i:nth-child(2){right:-25vmax;top:20vh;background:radial-gradient(closest-side,rgba(201,164,92,.16),transparent);animation:aur2 41s ease-in-out infinite alternate}
+.aurora i:nth-child(3){left:10vw;bottom:-35vmax;background:radial-gradient(closest-side,rgba(150,52,30,.2),transparent);animation:aur3 47s ease-in-out infinite alternate}
+.aurora i:nth-child(4){left:40vw;top:30vh;width:40vmax;height:40vmax;background:radial-gradient(closest-side,rgba(255,200,140,.08),transparent);animation:aur2 29s ease-in-out infinite alternate-reverse}
+@keyframes aur1{to{transform:translate3d(30vw,25vh,0) scale(1.2)}}
+@keyframes aur2{to{transform:translate3d(-35vw,-15vh,0) scale(.85)}}
+@keyframes aur3{to{transform:translate3d(25vw,-30vh,0) scale(1.15)}}
 body>main,body>footer{position:relative;z-index:1}
 .band:not(.season):not(.showcase-band){background-color:rgba(14,12,11,.55)}
 .cuisine,.order,.menu{background-color:rgba(23,17,13,.6)!important}
