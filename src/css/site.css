@@ -607,3 +607,11 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(194,122,68,.2)
 @keyframes flap{0%,100%{transform:scaleY(1)}35%{transform:scaleY(-.35)}55%{transform:scaleY(.9)}}
 @media(prefers-reduced-motion:reduce){.aurora::before,.aurora::after,.band::before,.gull,.gull .wing,.inview .steam b{animation:none!important}.steam{display:none}}
 
+
+/* LIVING PHOTOS: curtains and plants sway, a breeze follows the finger */
+.rgrid figure{position:relative;touch-action:pan-y}
+.livephoto{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rgrid figure.is-live img{visibility:hidden}
+.rgrid figure.is-live::after{content:"Touch the photo";position:absolute;left:12px;bottom:10px;padding:4px 10px;font-size:.72rem;color:#f1e8d8;background:rgba(14,12,11,.55);border:1px solid rgba(201,164,92,.35);border-radius:12px;opacity:.85;transition:opacity .6s;pointer-events:none}
+.rgrid figure.is-live:hover::after{opacity:0}
+.rgrid .r2.is-live::after{content:none}
