@@ -1,0 +1,202 @@
+<title>Indian Cottage Tandoori</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Indian Cottage Tandoori, 74–76 High Street, Shoreham-by-Sea. Indian restaurant and takeaway: eat in, collection (10% off) or free delivery within 3 miles. Open 7 days.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Restaurant","name":"Indian Cottage Tandoori","servesCuisine":"Indian","priceRange":"££","telephone":"+441273453379","email":"info@indiancottagetandoori.com","url":"https://indiancottagetandoori.com/","menu":"https://indiancottagetandoori.com/menu/","acceptsReservations":true,"address":{"@type":"PostalAddress","streetAddress":"74-76 High Street","addressLocality":"Shoreham-by-Sea","addressRegion":"West Sussex","postalCode":"BN43 5DB","addressCountry":"GB"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"12:00","closes":"14:30"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"17:00","closes":"23:30"}],"sameAs":["https://www.facebook.com/indiancottagetandoorishoreham/","https://www.instagram.com/indiancottagetandoori/"]}</script>
+
+<a class="skip" href="#menu">Skip to the menu</a>
+
+<header class="nav" id="nav">
+  <a class="logo" href="#top" aria-label="Indian Cottage Tandoori, back to top"><span>The</span>Indian Cottage Tandoori</a>
+  <nav class="links" aria-label="Sections">
+    <a href="#menu">Menu</a><a href="#setmeal">Set meal</a><a href="#restaurant">Restaurant</a><a href="#book">Book</a><a href="#visit">Find us</a>
+  </nav>
+  <button class="basket-btn" id="basketBtn" aria-label="Open basket"><span class="lbl">Basket</span> <b id="bCount">0</b> <span id="bTotal" class="bt">£0.00</span></button>
+</header>
+
+<main id="top">
+  <!-- 01 HERO + 02 THE EXPERIENCE share one pinned 3D stage -->
+  <section id="stage" class="stage" aria-label="Welcome">
+    <div class="sticky">
+      <canvas id="gl" aria-hidden="true"></canvas>
+      <div class="still" id="still" aria-hidden="true"></div>
+      <div class="hero-copy" id="heroCopy">
+        <p class="live" id="live"><i></i><span>Checking the kitchen…</span></p>
+        <h1>Indian Cottage Tandoori</h1>
+        <p class="tag">Authentic Indian Cuisine. A Taste Worth Returning For.</p>
+        <p class="sub">Experience authentic Indian flavours in the heart of Shoreham-by-Sea.</p>
+        <div class="cta"><a class="btn p" href="#menu">EXPLORE OUR MENU</a><a class="btn s" href="#order">ORDER ONLINE</a></div>
+      </div>
+      <div class="exp-copy" id="expCopy">
+        <h2>The Experience</h2>
+        <p>A whitewashed cottage on Shoreham High Street, leaded windows, white linen and a tandoor at work. Eat in, collect or have it delivered, seven days a week.</p>
+      </div>
+      <div class="scroll-cue" aria-hidden="true"><span></span></div>
+    </div>
+  </section>
+
+  <!-- 03 OUR CUISINE -->
+  <section class="band cuisine" id="cuisine">
+    <div class="in">
+      <div class="head"><h2>Our Cuisine</h2><p>Fire, slow sauces and fresh bread. Twelve sections and more than 250 dishes, from mild kurma to extra-hot phall.</p></div>
+      <div class="cgrid" id="cgrid"></div>
+      <p class="fine">Photographs show typical examples of each dish, not this kitchen's own plates. <a href="#credits">Image credits</a></p>
+    </div>
+  </section>
+
+  <!-- 04 THE MENU -->
+  <section class="band menu" id="menu">
+    <div class="in">
+      <div class="head"><h2>The Menu</h2><p id="menuMeta">Prices from the restaurant's own menu.</p></div>
+      <div class="mtools" id="mtools">
+        <label class="search"><span class="sr">Search the menu</span><input id="q" type="search" placeholder="Search: madras, naan, king prawn…" autocomplete="off"></label>
+        <div class="heat" role="group" aria-label="Filter by heat" id="heatF"></div>
+      </div>
+      <nav class="tabs" id="tabs" aria-label="Menu sections"></nav>
+      <div id="mlist" class="mlist" aria-live="polite"></div>
+      <p class="fine">Please tell us about any allergies when you order. Allergen information for each dish is being prepared with the kitchen.</p>
+    </div>
+  </section>
+
+  <!-- 05 SPECIAL SET MEAL -->
+  <section class="band setmeal" id="setmeal">
+    <div class="in sm">
+      <div class="sm-pic"><img src="img/food/chutneys-1600.jpg" srcset="img/food/chutneys-800.jpg 800w, img/food/chutneys-1600.jpg 1600w" sizes="(max-width:900px) 100vw, 50vw" alt="Chutneys and pickles served with papadom" loading="lazy"><span class="price-seal"><small>per person</small>£18.95</span></div>
+      <div class="sm-copy">
+        <h2>Special Set Meal</h2>
+        <p class="lead">A complete Indian dining experience.</p>
+        <ol class="course">
+          <li><b>Any starter</b></li>
+          <li><b>Any main dish</b> with pulao rice</li>
+          <li><b>A side dish or nan</b></li>
+          <li><b>Also included</b> papadom, onion salad, mango chutney, lime pickle and mint sauce</li>
+        </ol>
+        <p class="fine">Fish, king prawn and lamb dishes £2 extra. Available 7 days for eating in, collection or delivery.</p>
+        <button class="btn p" id="smOpen">EXPLORE THE OFFER</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="band season" id="season" hidden aria-label="Christmas and Boxing Day">
+    <div class="in ssn">
+      <h2>Christmas at the Cottage</h2>
+      <div class="ssn-d"><b>Christmas Day</b><span>Friday 25 December · <strong>£44.95</strong> per person</span></div>
+      <div class="ssn-d"><b>Boxing Day</b><span>Saturday 26 December · <strong>£31.95</strong> per person</span></div>
+      <p>Open both days 12:00pm to 10:00pm. Any starter and any main dish with pulao rice and a side dish or nan, plus papadom, onion salad, mango chutney, lime pickle and mint sauce. Fish, king prawn and lamb dishes £2 extra. Now taking bookings.</p>
+      <div class="cta"><a class="btn p" href="tel:+441273453379">CALL TO BOOK · 01273 453379</a><a class="btn s" href="#book">SEND A REQUEST</a></div>
+    </div>
+  </aside>
+
+  <!-- 06 THE RESTAURANT -->
+  <section class="band restaurant" id="restaurant">
+    <div class="in">
+      <div class="head"><h2>The Restaurant</h2><p>Our dining room on the High Street, and three ways to enjoy the food.</p></div>
+      <div class="rgrid">
+        <figure class="r1"><img src="img/window-table.jpg" alt="Window table with leaded windows, copper curtains and white linen" loading="lazy"></figure>
+        <figure class="r2"><img src="img/exterior.jpg" alt="The whitewashed cottage at 74–76 High Street, Shoreham-by-Sea" loading="lazy"></figure>
+        <figure class="r3"><img src="img/table-menus.jpg" alt="A laid table with the wine list and dessert menu" loading="lazy"></figure>
+      </div>
+      <div class="ways" id="ways"></div>
+    </div>
+  </section>
+
+  <!-- 07 ORDER YOUR FAVOURITES -->
+  <section class="band order" id="order">
+    <div class="in">
+      <div class="head"><h2>Order Your Favourites</h2><p>Start with a classic, or open the full menu. Your basket stays with you as you browse.</p></div>
+      <div class="fav" id="fav"></div>
+      <div class="order-bar">
+        <div><b id="obTotal">£0.00</b><span id="obMsg">Your basket is empty</span></div>
+        <button class="btn p" id="obGo">REVIEW ORDER</button>
+      </div>
+      <p class="fine">Also on <a href="https://www.just-eat.co.uk/restaurants-the-indian-cottage-tandoori-shoreham-by-sea" rel="noopener">Just Eat</a> and <a href="https://www.ubereats.com/gb/brighton-and-sussex/food-delivery/the-indian-cottage-tandoori/CjXsjzDbSfapdY8XAJPG_g" rel="noopener">Uber Eats</a>; prices there may differ.</p>
+    </div>
+  </section>
+
+  <!-- 08 RESERVATIONS -->
+  <section class="band book" id="book">
+    <div class="in bk">
+      <div>
+        <h2>Reserve a Table</h2>
+        <p class="lead">Send us your request and we'll call you back to confirm. For tonight, it's quickest to ring.</p>
+        <p class="phones"><a href="tel:+441273453379">01273 453379</a><a href="tel:+441273455288">01273 455288</a></p>
+      </div>
+      <form id="bookForm" novalidate>
+        <div class="f2">
+          <label>Name<input id="bkName" autocomplete="name" required></label>
+          <label>Phone<input id="bkPhone" type="tel" autocomplete="tel" required></label>
+        </div>
+        <div class="f3">
+          <label>Date<input id="bkDate" type="date" required></label>
+          <label>Time<select id="bkTime" required></select></label>
+          <label>Guests<select id="bkGuests"></select></label>
+        </div>
+        <label>Anything we should know?<textarea id="bkNotes" rows="2" placeholder="High chair, birthday, allergies…"></textarea></label>
+        <p class="err" id="bkErr" role="alert"></p>
+        <button class="btn p" type="submit">REQUEST BOOKING</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 09 LOCATION AND CONTACT -->
+  <section class="band visit" id="visit">
+    <div class="in vgrid">
+      <div class="map" aria-label="Map of the High Street location">
+        <svg viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Simplified map: the restaurant on High Street, Shoreham-by-Sea, beside the River Adur">
+          <rect width="600" height="420" fill="#17110d"/>
+          <path d="M0 330 C140 300 260 360 380 330 S560 290 600 310 L600 420 0 420Z" fill="#1d2a2a"/>
+          <text x="470" y="380" class="mlab">River Adur</text>
+          <path d="M0 250 H600" stroke="#3a2c22" stroke-width="16"/>
+          <text x="24" y="238" class="mlab">High Street</text>
+          <g transform="translate(300 222)"><circle r="34" fill="rgba(224,160,106,.18)"/><path d="M0 14 C-10 0 -14 -8 -14 -16 A14 14 0 0 1 14 -16 C14 -8 10 0 0 14Z" fill="#c27a44"/><circle cy="-16" r="5" fill="#1a0f08"/></g>
+          <text x="300" y="290" text-anchor="middle" class="mlab b">Indian Cottage Tandoori</text>
+        </svg>
+        <a class="btn p" id="dirBtn" href="https://www.google.com/maps/dir/?api=1&destination=Indian+Cottage+Tandoori,+74-76+High+Street,+Shoreham-by-Sea+BN43+5DB" rel="noopener">GET DIRECTIONS</a>
+      </div>
+      <div class="vinfo">
+        <h2>Find Us</h2>
+        <address>Indian Cottage Tandoori<br>74–76 High Street<br>Shoreham-by-Sea<br>West Sussex<br>BN43 5DB</address>
+        <p class="phones"><a href="tel:+441273453379">01273 453379</a><a href="tel:+441273455288">01273 455288</a></p>
+        <p><a href="mailto:info@indiancottagetandoori.com">info@indiancottagetandoori.com</a></p>
+        <div class="hours" id="hours"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 FINAL CTA -->
+  <section class="final" id="final">
+    <div class="final-bg" id="finalBg"></div>
+    <div class="final-copy">
+      <h2>Tonight, let the cottage cook.</h2>
+      <div class="cta"><a class="btn p" href="#menu">ORDER NOW</a><a class="btn s" href="#book">BOOK A TABLE</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="band foot">
+  <div class="in fgrid">
+    <div><b class="flogo">Indian Cottage Tandoori</b><p>74–76 High Street, Shoreham-by-Sea, West Sussex BN43 5DB<br>01273 453379 · 01273 455288</p><p><a href="https://www.facebook.com/indiancottagetandoorishoreham/" rel="noopener">Facebook</a> · <a href="https://www.instagram.com/indiancottagetandoori/" rel="noopener">Instagram</a></p></div>
+    <details id="credits"><summary>Image credits</summary><ul id="creditList"></ul><p>Restaurant interior and exterior photographs: Indian Cottage Tandoori.</p></details>
+    <div class="owner" id="ownerBox" hidden><button class="btn s" id="setOpen">RESTAURANT SETTINGS</button><p>Only you and the site's editors see this button.</p></div>
+  </div>
+</footer>
+
+<!-- mobile sticky order bar -->
+<div class="mbar" id="mbar"><a href="#menu" class="mb-menu">Menu</a><button id="mbBasket" class="btn p">BASKET · <span id="mbTotal">£0.00</span></button></div>
+
+<!-- dish sheet / set meal / basket / checkout / settings live in one dialog layer -->
+<div class="veil" id="veil" hidden></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <button class="x" id="sheetX" aria-label="Close">×</button>
+  <div id="sheetBody"></div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="js/app.js"></script>
+<script src="js/scene.js"></script>

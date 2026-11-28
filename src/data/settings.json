@@ -1,0 +1,81 @@
+{
+  "_help": "Edit this file to change opening hours, payments, discounts and minimums. Times are 24-hour HH:MM. Save (commit) and the website updates within a minute or two.",
+  "hours": {
+    "eatIn": [
+      [
+        "12:00",
+        "14:30"
+      ],
+      [
+        "17:00",
+        "23:30"
+      ]
+    ],
+    "takeaway": [
+      [
+        "12:00",
+        "14:00"
+      ],
+      [
+        "17:00",
+        "23:00"
+      ]
+    ]
+  },
+  "collection": {
+    "on": true,
+    "discountPct": 10,
+    "min": 10
+  },
+  "delivery": {
+    "on": true,
+    "min": 15,
+    "radius": 3,
+    "fee": 0
+  },
+  "payments": [
+    {
+      "id": "pay-collect",
+      "label": "Pay when you collect",
+      "note": "At the counter when you pick up",
+      "on": true,
+      "collect": true,
+      "delivery": false,
+      "link": ""
+    },
+    {
+      "id": "pay-door",
+      "label": "Pay on delivery",
+      "note": "Pay the driver at the door",
+      "on": true,
+      "collect": false,
+      "delivery": true,
+      "link": ""
+    },
+    {
+      "id": "card-phone",
+      "label": "Card payment by phone",
+      "note": "We call you to take payment",
+      "on": false,
+      "collect": true,
+      "delivery": true,
+      "link": ""
+    },
+    {
+      "id": "online",
+      "label": "Pay online now",
+      "note": "Secure card payment through Stripe",
+      "on": false,
+      "collect": true,
+      "delivery": true,
+      "link": ""
+    }
+  ],
+  "orderEmail": "info@indiancottagetandoori.com",
+  "phone1": "01273 453379",
+  "phone2": "01273 455288",
+  "setMeal": {
+    "price": 18.95,
+    "surcharge": 2
+  }
+}
