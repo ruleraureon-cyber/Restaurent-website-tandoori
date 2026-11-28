@@ -15,12 +15,12 @@
     const d = list[cur]; if (!d) return;
     const it = d.item;
     cap.innerHTML = `<p class="sc-n">${String(cur + 1).padStart(2, '0')} / ${String(list.length).padStart(2, '0')}</p><h3>${esc(d.name)}</h3><p class="sc-d">${esc(d.note || (it && it.desc) || '')}</p>
-      <div class="sc-row">${it ? `<span class="pr">${money(it.price)}</span><button class="btn p" data-sc-add>ADD TO ORDER</button><button class="btn s" data-sc-open>DETAILS</button>` : ''}</div>${d.example ? '<p class="fine">Example photo, not this kitchen’s plate.</p>' : ''}`;
+      <div class="sc-row">${it ? `<span class="pr">${money(it.price)}</span><button class="btn p" data-sc-add>ADD TO ORDER${ICT.qtyOf && ICT.qtyOf(it.id) ? ' \u00b7 ' + ICT.qtyOf(it.id) + ' in basket' : ''}</button><button class="btn s" data-sc-open>DETAILS</button>` : ''}</div>${d.example ? '<p class="fine">Example photo, not this kitchen’s plate.</p>' : ''}`;
     box.querySelectorAll('.sc-dots button').forEach((b, k) => b.setAttribute('aria-current', k === cur));
   }
   box.addEventListener('click', e => {
     const d = list[cur]; if (!d || !d.item) return;
-    if (e.target.closest('[data-sc-add]')) ICT.addItem && ICT.addItem(d.item.id);
+    if (e.target.closest('[data-sc-add]')) { ICT.fly && ICT.fly(e.target); ICT.addItem && ICT.addItem(d.item.id); caption(); }
     if (e.target.closest('[data-sc-open]')) ICT.openDish && ICT.openDish(d.item.id);
   });
 

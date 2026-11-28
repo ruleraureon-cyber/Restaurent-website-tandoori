@@ -362,3 +362,24 @@ pre.ticket{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;backg
 .sc-flat .sc-flatlist{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory}
 .sc-flatlist button{flex:0 0 70%;scroll-snap-align:center;border:0;background:none;padding:0}
 @media(max-width:900px){.showcase{grid-template-columns:1fr}.showcase canvas{height:44svh}.sc-cap{order:3}.sc-nav{order:2}}
+
+/* ADD / QUANTITY CONTROL under every dish */
+.qc{display:inline-flex;align-items:center;height:44px;min-width:104px;justify-content:flex-end}
+.addbtn{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 18px;border:1px solid var(--cu);border-radius:22px;background:rgba(194,122,68,.08);color:var(--ink);font:700 .82rem Manrope;letter-spacing:.08em;text-transform:uppercase;transition:background .25s,color .25s,transform .2s,box-shadow .25s}
+.addbtn i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(180deg,#d08a52,#a9622f);color:#1a0f08;font-style:normal;font-size:1.1rem;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.addbtn:hover{background:rgba(194,122,68,.2);box-shadow:0 0 0 4px rgba(194,122,68,.12)}
+.addbtn:hover i{transform:rotate(90deg)}
+.addbtn:active{transform:scale(.96)}
+.qc.on{display:inline-grid;grid-template-columns:44px 36px 44px;border:1px solid var(--cu);border-radius:22px;background:linear-gradient(180deg,#d08a52,#a9622f);color:#1a0f08;min-width:0;animation:qcin .35s cubic-bezier(.3,1.4,.5,1)}
+@keyframes qcin{from{transform:scale(.85);opacity:.4}}
+.qc.on .qb{height:42px;border:0;background:none;color:#1a0f08;font-size:1.25rem;font-weight:700}
+.qc.on .qb:hover{background:rgba(255,255,255,.18)}
+.qc.on b{text-align:center;font:700 1rem Manrope}
+.qc.on b.tick{animation:tick .3s ease}
+@keyframes tick{40%{transform:translateY(-4px) scale(1.25)}}
+.dc .dc-f .pr{font-size:1.35rem}
+.fcard .dc-img{display:block;width:100%;border:0;padding:0;background:none}
+.fcard .cine{aspect-ratio:3/2}
+.flyer{position:fixed;z-index:90;object-fit:cover;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+@media(max-width:560px){.qc{min-width:96px}.addbtn{padding-left:14px;gap:8px}.qc.on{grid-template-columns:40px 30px 40px}}
+@media(prefers-reduced-motion:reduce){.qc.on,.qc.on b.tick{animation:none}}

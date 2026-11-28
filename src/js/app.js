@@ -71,7 +71,20 @@
     const ex = cart.find(l => l.key === line.key);
     if (ex) ex.qty += line.qty || 1; else cart.push({ qty: 1, ...line });
     saveCart(); const b = $('#basketBtn'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
-    toast('Added ' + line.name);
+    if (!line.silent) toast('Added ' + line.name);
+  }
+  const qtyOf = id => (cart.find(l => l.key === id) || {}).qty || 0;
+  const qc = (i) => { const n = qtyOf(i.id); return `<div class="qc${n ? ' on' : ''}" data-qc="${i.id}">${n
+    ? `<button class="qb" data-dec="${i.id}" aria-label="One fewer ${esc(i.name)}">\u2212</button><b aria-live="polite">${n}</b><button class="qb" data-add="${i.id}" aria-label="One more ${esc(i.name)}">+</button>`
+    : `<button class="addbtn" data-add="${i.id}" aria-label="Add ${esc(i.name)} to your order"><span>Add</span><i aria-hidden="true">+</i></button>`}</div>`; };
+  function syncQty() { $$('[data-qc]').forEach(el => { const i = BY[el.dataset.qc]; if (!i) return; const n = qtyOf(i.id), had = el.classList.contains('on'); if (!!n === had && n && el.querySelector('b')) { const b = el.querySelector('b'); if (b.textContent !== String(n)) { b.textContent = n; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); } return; } if (!!n === had && !n) return; const foc = el.contains(document.activeElement); el.outerHTML = qc(i); if (foc) { const n2 = document.querySelector(`[data-qc="${i.id}"] button:last-child`); n2 && n2.focus({ preventScroll: true }); } }); }
+  function decItem(id) { const l = cart.find(x => x.key === id); if (!l) return; l.qty -= 1; if (l.qty < 1) cart = cart.filter(x => x !== l); saveCart(); }
+  function fly(from) {
+    if (rm || !from) return; const card = from.closest('.dish, .fcard, .showcase'); const src = card && card.querySelector('img'); const dst = document.querySelector(innerWidth <= 760 ? '#mbBasket' : '#basketBtn');
+    if (!src || !dst) return; const a = src.getBoundingClientRect(), b = dst.getBoundingClientRect(); if (!a.width) return;
+    const g = src.cloneNode(); g.removeAttribute('srcset'); g.className = 'flyer'; Object.assign(g.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+    document.body.appendChild(g);
+    g.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1, borderRadius: '2px' }, { transform: `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.08)`, opacity: .4, borderRadius: '50%' }], { duration: 700, easing: 'cubic-bezier(.5,-.2,.6,1)' }).onfinish = () => g.remove();
   }
   const addItem = id => { const it = BY[id]; if (it) addLine({ key: id, name: it.name, price: it.price }); };
   function totals() {
@@ -91,6 +104,7 @@
     $('#obTotal').textContent = money(t.total);
     $('#obMsg').textContent = t.n ? `${t.n} item${t.n > 1 ? 's' : ''} \u00b7 ${mode === 'collection' ? 'collection' : 'delivery'}${t.disc ? ' \u00b7 ' + S.collection.discountPct + '% off applied' : ''}` : 'Your basket is empty';
     if ($('#sheet').dataset.view === 'basket') openBasket(true);
+    syncQty();
   }
 
   /* ---------------- sheet (one dialog layer) ---------------- */
@@ -122,7 +136,7 @@
       <button class="dc-img" data-open="${i.id}" aria-label="See ${esc(i.name)}" tabindex="-1">${cine(i)}</button>
       <div class="dc-b"><button class="dn" data-open="${i.id}">${esc(i.name)}</button>${heatBadge(i.heat)}
       ${desc ? `<p class="dd">${desc}</p>` : ''}
-      <div class="dc-f"><span class="pr">${opts ? 'from ' : ''}${money(i.price)}</span><button class="add" data-${opts ? 'open' : 'add'}="${i.id}" aria-label="${opts ? 'Choose options for' : 'Add'} ${esc(i.name)}">+</button></div></div></article>`;
+      <div class="dc-f"><span class="pr">${opts ? 'from ' : ''}${money(i.price)}</span>${opts ? `<button class="addbtn" data-open="${i.id}" aria-label="Choose options for ${esc(i.name)}"><span>Choose</span><i aria-hidden="true">\u203a</i></button>` : qc(i)}</div></div></article>`;
   }
   function renderMenu() {
     const fam = curryFamilies();
@@ -198,7 +212,8 @@
     $('#sheetBody').onclick = e => { const b = e.target.closest('[data-q]'); if (b) { qty = Math.max(1, qty + +b.dataset.q); upd(); } if (e.target.id === 'dAdd') { addLine({ key: sel, name: it().name, price: it().price, qty }); closeSheet(); } };
   }
   document.addEventListener('click', e => {
-    const a = e.target.closest('[data-add]'); if (a) { addItem(a.dataset.add); a.classList.add('hit'); setTimeout(() => a.classList.remove('hit'), 300); return; }
+    const a = e.target.closest('[data-add]'); if (a) { const first = !qtyOf(a.dataset.add); if (first) fly(a); addItem(a.dataset.add); return; }
+    const dn = e.target.closest('[data-dec]'); if (dn) { decItem(dn.dataset.dec); return; }
     const o = e.target.closest('[data-open]'); if (o) { openDish(o.dataset.open); return; }
     const f = e.target.closest('[data-fam]'); if (f) { openFamily(f.dataset.fam); return; }
     const c = e.target.closest('[data-goto]'); if (c) { e.preventDefault(); const el = document.getElementById(c.dataset.goto); if (el) el.scrollIntoView({ behavior: rm ? 'auto' : 'smooth' }); }
@@ -343,7 +358,8 @@
     const C = [['kebab-fire', 'From the Tandoor', 'Tandoori', 'm-tandoori'], ['tikka-masala', 'Mossala & Passanda', 'Mossala', 'm-mossala-passanda'], ['biryani', 'Biriany', 'Biriany', 'm-biriany'], ['naan', 'Nan & Breads', 'Rice, Nan & Sides', 'm-rice-nan-sides'], ['onion-bhaji', 'Starters', 'Starters', 'm-starters'], ['dal', 'Vegetarian', 'Vegetarian', 'm-vegetarian']];
     $('#cgrid').innerHTML = C.map(([im, t, c, id], k) => { const n = MENU.items.filter(i => i.cat.startsWith(c) || i.group === c).length; return `<a class="cg rv" href="#${id}" data-goto="${id}">${img(im, k ? '(max-width:900px) 50vw, 33vw' : '(max-width:900px) 100vw, 50vw', 'Example: ' + (CREDITS.find(x => x.id === im) || {}).alt)}<span><h3>${esc(t)}</h3>${n ? `<small>${n} dishes</small>` : ''}</span></a>`; }).join('');
     const FAV = [['Chicken Tikka Mossala', 'tikka-masala'], ['Tandoori Mixed Grill', 'tandoori-chicken'], ['Prawn Biriany', 'biryani'], ['Chicken Tikka Jalfrazi', 'jalfrezi'], ['Sheek Kebab', 'kebab-fire'], ['Onion Bhajee', 'onion-bhaji'], ['Tarka Dhall', 'dal'], ['Garlic Nan', 'naan']];
-    $('#fav').innerHTML = FAV.map(([n, im]) => { const i = MENU.items.find(x => x.name === n && (n !== 'Onion Bhajee' || x.cat === 'Starters') && (n !== 'Sheek Kebab' || x.cat === 'Starters')); if (!i) return ''; return `<article class="fcard rv">${img(im, '(max-width:480px) 100vw, (max-width:900px) 50vw, 25vw', 'Example: ' + i.name)}<div><h3>${esc(i.name)}</h3><p>${esc(i.desc && i.desc !== i.heat ? i.desc : MENU.groupNotes[i.group] || (MENU.categories.find(c => c.name === i.cat) || {}).note || i.cat)}</p><div class="row"><span class="pr">${money(i.price)}</span><button class="add" data-add="${i.id}" aria-label="Add ${esc(i.name)}">+</button></div></div></article>`; }).join('');
+    $('#fav').innerHTML = FAV.map(([n, im]) => { const i = MENU.items.find(x => x.name === n && (n !== 'Onion Bhajee' || x.cat === 'Starters') && (n !== 'Sheek Kebab' || x.cat === 'Starters')); if (!i) return ''; return `<article class="fcard rv"><button class="dc-img" data-open="${i.id}" tabindex="-1" aria-label="See ${esc(i.name)}">${cine(i)}</button><div><h3>${esc(i.name)}</h3><p>${esc(i.desc && i.desc !== i.heat ? i.desc : MENU.groupNotes[i.group] || (MENU.categories.find(c => c.name === i.cat) || {}).note || i.cat)}</p><div class="row"><span class="pr">${money(i.price)}</span>${qc(i)}</div></div></article>`; }).join('');
+    liveCards();
     const c = S.collection, d = S.delivery;
     $('#ways').innerHTML = `<div class="way rv"><h3>Dine in</h3><p>White linen, leaded windows and the whole menu, seven days including bank holidays.</p><b>${S.hours.eatIn.map(r => fmtT(toMin(r[0])) + '\u2013' + fmtT(toMin(r[1]))).join(' \u00b7 ')}</b></div>
       <div class="way rv"><h3>Collection</h3><p>${c.on ? `${c.discountPct}% off collection orders over ${money(c.min)}.` : 'Collection is paused at the moment.'}</p><b>${S.hours.takeaway.map(r => fmtT(toMin(r[0])) + '\u2013' + fmtT(toMin(r[1]))).join(' \u00b7 ')}</b></div>
@@ -444,7 +460,7 @@
       MENU = m; CREDITS = c; MENU.items.forEach(i => BY[i.id] = i);
       cart = cart.filter(l => l.key.startsWith('set:') ? l.key.split(':').slice(1).every(id => BY[id]) : BY[l.key]);
       renderMenu(); renderSections(); drawCart();
-      ICT.menu = MENU; ICT.openDish = openDish; ICT.addItem = addItem; dispatchEvent(new Event('ict:menu'));
+      ICT.menu = MENU; ICT.openDish = openDish; ICT.addItem = addItem; ICT.qtyOf = qtyOf; ICT.fly = fly; dispatchEvent(new Event('ict:menu'));
     } catch (e) { $('#mlist').innerHTML = '<p class="warn">The menu couldn\'t load. Please call 01273 453379 to order.</p>'; }
     connectSettings();
   }
