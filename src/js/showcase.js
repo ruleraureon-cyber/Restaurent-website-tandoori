@@ -48,7 +48,7 @@
       const g = new T.Group(), a = k / N * Math.PI * 2;
       g.position.set(Math.sin(a) * RAD, 0, Math.cos(a) * RAD); g.rotation.y = a;
       const mat = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0xffffff });
-      const plane = new T.Mesh(new T.PlaneGeometry(2.4, 2.4), mat); plane.position.y = .25; g.add(plane);
+      const plane = new T.Mesh(new T.PlaneGeometry(2.05, 2.05), mat); plane.position.y = .25; g.add(plane);
       loader.load(`img/cut/${d.cut}.webp`, tex => { tex.encoding = T.sRGBEncoding; tex.anisotropy = 8; mat.map = tex; mat.needsUpdate = true; const ar = tex.image.width / tex.image.height; plane.scale.set(ar >= 1 ? 1 : ar, ar >= 1 ? 1 / ar : 1, 1); });
       const sh = new T.Mesh(new T.PlaneGeometry(2.6, 1), new T.MeshBasicMaterial({ map: soft, color: 0x000000, transparent: true, opacity: .75, depthWrite: false }));
       sh.rotation.x = -Math.PI / 2; sh.position.y = -.62; g.add(sh);

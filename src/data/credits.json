@@ -198,5 +198,55 @@
 "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
 "source": "https://commons.wikimedia.org/wiki/File:Assamese_Chicken_Korma.jpg",
 "changes": "Cropped, colour graded and resized"
+},
+{
+"id": "balti",
+"alt": "Balti",
+"title": "Balti gosht.jpg",
+"author": "ayes",
+"license": "CC BY 2.0",
+"licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+"source": "https://commons.wikimedia.org/wiki/File:Balti_gosht.jpg",
+"changes": "Cropped, colour graded and resized"
+},
+{
+"id": "chana",
+"alt": "Chana",
+"title": "Chana Masala in Paulínia, 2023-10-16.jpg",
+"author": "Parzeus",
+"license": "CC BY-SA 4.0",
+"licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+"source": "https://commons.wikimedia.org/wiki/File:Chana_Masala_in_Paul%C3%ADnia,_2023-10-16.jpg",
+"changes": "Cropped, colour graded and resized"
+},
+{
+"id": "chicken-curry",
+"alt": "Chicken curry with rice",
+"title": "Chicken Curry (490198749).jpg",
+"author": "rovingI",
+"license": "CC BY 2.0",
+"licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+"source": "https://commons.wikimedia.org/wiki/File:Chicken_Curry_(490198749).jpg",
+"changes": "Cropped, colour graded and resized"
+},
+{
+"id": "coconut-curry",
+"alt": "Coconut curry with rice",
+"title": "Asian Chicken Curry (4652719000).jpg",
+"author": "Katrin Gilger",
+"license": "CC BY-SA 2.0",
+"licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+"source": "https://commons.wikimedia.org/wiki/File:Asian_Chicken_Curry_(4652719000).jpg",
+"changes": "Cropped, colour graded and resized"
+},
+{
+"id": "fish-tikka",
+"alt": "Fish tikka",
+"title": "Fish malai tikka.jpg",
+"author": "P1898",
+"license": "CC BY 4.0",
+"licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+"source": "https://commons.wikimedia.org/wiki/File:Fish_malai_tikka.jpg",
+"changes": "Cropped, colour graded and resized"
 }
 ]

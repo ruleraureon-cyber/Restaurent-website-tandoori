@@ -1,17 +1,63 @@
 [
  {
-  "cut": "onion-bhaji",
-  "name": "Onion Bhajee",
-  "dish": "Onion Bhajee",
-  "note": "Crisp onion fritters with a sharp tomato relish.",
-  "example": true,
-  "steam": true
+  "cut": "tikka-masala",
+  "name": "Chicken Tikka Mossala",
+  "dish": "Chicken Tikka Mossala",
+  "note": "Grilled first, then simmered with ghee, almonds, fresh cream and special spices."
+ },
+ {
+  "cut": "mixed-grill",
+  "name": "Tandoori Mixed Grill",
+  "dish": "Tandoori Mixed Grill",
+  "note": "Chicken tikka, lamb tikka, tandoori chicken and sheek kebab, served sizzling."
+ },
+ {
+  "cut": "karahi",
+  "name": "Chicken Tikka Khorai",
+  "dish": "Chicken Tikka Khorai",
+  "note": "A spicy medium curry with fried onions, capsicum and fresh green chillies, served in the pan."
+ },
+ {
+  "cut": "biryani",
+  "name": "Chicken Biriany",
+  "dish": "Chicken Biriany",
+  "note": "Cooked with butter, spices, onion and pulao rice. Served with vegetable curry."
  },
  {
   "cut": "chicken-tikka",
   "name": "Chicken Tikka",
   "dish": "Chicken Tikka",
-  "note": "Marinated, then charred in the tandoor. Served with green salad and mint sauce.",
-  "example": true
+  "note": "Marinated and charred in the tandoor."
+ },
+ {
+  "cut": "lamb-curry",
+  "name": "Lamb Curry",
+  "dish": "Lamb Curry",
+  "note": "A medium curry, slow cooked."
+ },
+ {
+  "cut": "prawn-curry",
+  "name": "King Prawn Curry",
+  "dish": "King Prawn Curry",
+  "note": "King prawns in a rich, golden sauce."
+ },
+ {
+  "cut": "saag",
+  "name": "Sag Bhajee",
+  "dish": "Sag Bhajee",
+  "note": "Spinach, gently spiced."
+ },
+ {
+  "cut": "pilau",
+  "name": "Pulao Rice",
+  "dish": "Pulao Rice",
+  "note": "Fragrant basmati, the partner to every curry.",
+  "steam": true
+ },
+ {
+  "cut": "naan",
+  "name": "Plain Nan",
+  "dish": "Plain Nan",
+  "note": "Baked against the wall of the tandoor."
  }
 ]

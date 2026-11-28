@@ -74,14 +74,15 @@ def main():
     used, missing = {}, set()
     for i in menu['items']:
         k, seen = kind(i), []
-        while k not in have and k in FALLBACK and k not in seen:
+        while 'own-' + k not in have and k not in have and k in FALLBACK and k not in seen:
             seen.append(k); missing.add(k); k = FALLBACK[k]
         i['kind'] = seen[0] if seen else k
-        i['img'] = k if k in have else ''
+        i['own'] = 'own-' + k in have  # the restaurant's own photo beats a stock one
+        i['img'] = 'own-' + k if i['own'] else k if k in have else ''
         used[k] = used.get(k, 0) + 1
     json.dump(menu, open(MENU, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     no = [i['name'] for i in menu['items'] if not i['img']]
-    print(f'{len(menu["items"])} dishes, {len(used)} photos used; types without their own photo: {sorted(missing - have)}; dishes with no photo: {len(no)}')
+    print(f'{len(menu["items"])} dishes ({sum(i["own"] for i in menu["items"])} with the restaurant\'s own photo), {len(used)} photos used; types without their own photo: {sorted(missing - have)}; dishes with no photo: {len(no)}')
 
 if __name__ == '__main__':
     main()

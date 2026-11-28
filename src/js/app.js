@@ -56,7 +56,7 @@
   const BY = {};
   const CAT_IMG = { 'Starters': 'onion-bhaji', 'Tandoori': 'tandoori-chicken', 'Chicken Tikka': 'chicken-tikka', 'Jalfrazi, Khorai & Chatoki': 'jalfrezi', 'Vegetarian': 'dal', 'Mossala & Passanda': 'tikka-masala', "Balti & Chef's Selection": 'lamb-curry', 'Curries': 'prawn-curry', 'Dansak & Patia': 'saag', 'Biriany': 'biryani', 'Cottage Specials & Thali': 'tandoor', 'Rice, Nan & Sides': 'naan' };
   const COLD = new Set(['chips', 'nuggets', 'raita', 'papadum', 'chutneys', 'prawn-cocktail', 'chaat', 'samosa', 'pakora', 'onion-bhaji', 'butterfly-prawn']);
-  const dimg = (i, big) => { const id = i.img; if (!id) return `<span class="noimg">${esc(i.name)}</span>`; return `<img src="img/dish/${id}-${big ? 1200 : 480}.jpg" srcset="img/dish/${id}-480.jpg 480w, img/dish/${id}-1200.jpg 1200w" sizes="${big ? '(max-width:560px) 100vw, 520px' : '(max-width:560px) 120px, (max-width:900px) 45vw, 290px'}" alt="Example: ${esc(i.name)}" loading="${big ? 'eager' : 'lazy'}" decoding="async">`; };
+  const dimg = (i, big) => { const id = i.img; if (!id) return `<span class="noimg">${esc(i.name)}</span>`; return `<img src="img/dish/${id}-${big ? 1200 : 480}.jpg" srcset="img/dish/${id}-480.jpg 480w, img/dish/${id}-1200.jpg 1200w" sizes="${big ? '(max-width:560px) 100vw, 520px' : '(max-width:560px) 120px, (max-width:900px) 45vw, 290px'}" alt="${i.own ? '' : 'Example: '}${esc(i.name)}" loading="${big ? 'eager' : 'lazy'}" decoding="async">`; };
   const cine = (i, big) => `<span class="cine${big ? ' big' : ''}">${dimg(i, big)}${COLD.has(i.kind) || !i.img ? '' : '<i class="steam" aria-hidden="true"><b></b><b></b><b></b></i>'}<i class="glint" aria-hidden="true"></i></span>`;
   const img = (id, sizes = '(max-width:900px) 100vw, 50vw', alt = '') => `<img src="img/food/${id}-800.jpg" srcset="img/food/${id}-800.jpg 800w, img/food/${id}-1600.jpg 1600w" sizes="${sizes}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
   const HEAT = ['Very mild', 'Mild', 'Medium', 'Fairly hot', 'Hot', 'Very hot', 'Extra hot'];
@@ -180,7 +180,7 @@
       <h2 id="sheetTitle">${esc(i.name)}</h2>
       <p class="note">${esc(i.cat)}${i.group && i.group !== i.cat ? ' \u00b7 ' + esc(i.group) : ''}${i.heat ? ' \u00b7 ' + esc(i.heat) : ''}</p>
       ${i.desc && i.desc !== i.heat ? `<p>${esc(i.desc)}</p>` : ''}${MENU.groupNotes[i.group] ? `<p class="note">${esc(MENU.groupNotes[i.group])}</p>` : ''}
-      <p class="note">Photo is a typical example, not this kitchen's plate. Tell us about allergies when you order.</p>
+      <p class="note">${i.own ? 'Photographed at Indian Cottage Tandoori.' : 'Photo is a typical example, not this kitchen\'s plate.'} Tell us about allergies when you order.</p>
       <div class="foot-row"><div class="qty"><button data-q="-1" aria-label="One fewer">\u2212</button><b id="dq">1</b><button data-q="1" aria-label="One more">+</button></div>
       <button class="btn p" id="dAdd">ADD \u00b7 ${money(i.price)}</button></div>`);
     draw();
