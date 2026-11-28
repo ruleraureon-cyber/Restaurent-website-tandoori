@@ -44,6 +44,7 @@
     const loader = new T.TextureLoader(), N = list.length, RAD = Math.max(3.2, N * .55);
     const ring = new T.Group(); scene.add(ring);
     const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
+    const smokeTex = [1, 2, 3].map(i => { const t = loader.load(`img/fx/smoke${i}.png`); t.encoding = T.sRGBEncoding; return t; });
     const nodes = list.map((d, k) => {
       const g = new T.Group(), a = k / N * Math.PI * 2;
       g.position.set(Math.sin(a) * RAD, 0, Math.cos(a) * RAD); g.rotation.y = a;
@@ -55,7 +56,7 @@
       const glow = new T.Mesh(new T.PlaneGeometry(4, 4), new T.MeshBasicMaterial({ map: soft, color: 0x7a3f1c, transparent: true, opacity: 0, depthWrite: false }));
       glow.position.set(0, .3, -.3); g.add(glow);
       const steam = [];
-      if (d.steam !== false) for (let s = 0; s < 7; s++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0xfff3e4, transparent: true, opacity: 0, depthWrite: false })); sp.userData = { t: s / 7, x: (Math.random() - .5) * .9, sp: .1 + Math.random() * .06 }; g.add(sp); steam.push(sp); }
+      if (d.steam !== false) for (let s = 0; s < 5; s++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: smokeTex[s % 3], color: 0xfff6ea, transparent: true, opacity: 0, depthWrite: false })); sp.userData = { t: s / 7, x: (Math.random() - .5) * .9, sp: .1 + Math.random() * .06 }; g.add(sp); steam.push(sp); }
       ring.add(g); return { g, plane, mat, sh, glow, steam, ph: Math.random() * 6 };
     });
     let rot = 0, target = 0, vel = 0, drag = null, tilt = { x: 0, y: 0 }, tt = { x: 0, y: 0 }, intro = rm ? 1 : 0;
@@ -101,7 +102,7 @@
         const c = .25 + f * .75; n.mat.color.setRGB(c, c * .96, c * .9); n.mat.opacity = .35 + f * .65;
         n.sh.material.opacity = .25 + f * .5; n.sh.scale.set(1 - bob * 1.5, 1, 1);
         n.glow.material.opacity = k === cur ? .18 + Math.sin(t * 1.7) * .04 : 0;
-        n.steam.forEach(sp => { const u = sp.userData; u.t = (u.t + dt * u.sp * (rm ? 0 : 1)) % 1; const q = u.t; sp.position.set(u.x * (1 - q * .4) + Math.sin(t + u.x * 9) * .15 * q, .5 + q * 1.8, .1); const z = .4 + q * 1.1; sp.scale.set(z, z, 1); sp.material.opacity = Math.sin(q * Math.PI) * .12 * f; });
+        n.steam.forEach(sp => { const u = sp.userData; u.t = (u.t + dt * u.sp * .55 * (rm ? 0 : 1)) % 1; const q = u.t; sp.position.set(u.x * (1 - q * .4) + Math.sin(t + u.x * 9) * .15 * q, .5 + q * 1.8, .1); const z = .35 + q * .9; sp.scale.set(z * .6, z * 1.5, 1); sp.material.rotation = Math.sin(t * .5 + u.x * 7) * .25; sp.material.opacity = Math.sin(q * Math.PI) * .32 * f; });
       });
       R.render(scene, cam);
       if (vis && !document.hidden) requestAnimationFrame(tick); else running = false;

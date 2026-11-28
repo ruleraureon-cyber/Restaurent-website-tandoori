@@ -569,3 +569,41 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(194,122,68,.2)
 .final.has-sea .final-copy{position:relative;z-index:1}
 .final.has-sea .final-copy::before{content:"";position:absolute;inset:-14% -18%;z-index:-1;background:radial-gradient(closest-side,rgba(8,6,5,.55),rgba(8,6,5,.25) 60%,transparent);pointer-events:none}
 .final[data-sky=day] h2,.final[data-sky=golden] h2{color:#fff8ee}
+
+/* HOT DISHES: wisps of smoke curling slowly up */
+.steam b{background:url(../img/fx/smoke1.png) center bottom/100% 100% no-repeat!important;border-radius:0;bottom:-8%;left:22%;width:52%;height:115%;mix-blend-mode:screen;transform-origin:50% 100%}
+.steam b:nth-child(2){background-image:url(../img/fx/smoke2.png)!important;left:44%;width:38%}
+.steam b:nth-child(3){background-image:url(../img/fx/smoke3.png)!important;left:12%;width:40%}
+.inview .steam b{animation:smoke 11s cubic-bezier(.35,.1,.45,1) infinite}
+.inview .steam b:nth-child(2){animation-delay:3.7s;animation-duration:12.5s}
+.inview .steam b:nth-child(3){animation-delay:7.3s;animation-duration:10.5s}
+@keyframes smoke{0%{transform:translate3d(0,16%,0) scale(.75,.55) rotate(-3deg);opacity:0}22%{opacity:.62}62%{opacity:.36}100%{transform:translate3d(7%,-40%,0) scale(1.45,1.3) rotate(5deg);opacity:0}}
+.sheet .cine.big .steam b{width:40%}
+
+/* SEASIDE: light on water across the page */
+.aurora::before,.aurora::after{content:"";position:absolute;left:-50%;top:-50%;width:200%;height:200%;background:url(../img/fx/caustics.png) 0 0/520px 520px repeat;mix-blend-mode:screen;opacity:.045;will-change:transform}
+.aurora::before{animation:cau1 60s linear infinite}
+.aurora::after{background-size:760px 760px;opacity:.035;animation:cau2 85s linear infinite}
+@keyframes cau1{to{transform:translate3d(520px,260px,0)}}
+@keyframes cau2{to{transform:translate3d(-760px,380px,0)}}
+
+/* SEASIDE: gold wave lines between sections */
+.band{position:relative}
+.band::before{content:"";position:absolute;left:0;right:0;top:-9px;height:18px;pointer-events:none;z-index:2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='18' viewBox='0 0 240 18'%3E%3Cpath d='M0 9 Q30 1 60 9 T120 9 T180 9 T240 9' fill='none' stroke='%23c9a45c' stroke-width='1.2'/%3E%3C/svg%3E") 0 0/240px 18px repeat-x;opacity:.32;animation:wave 16s linear infinite}
+.band.season::before,.foot::before{display:none}
+@keyframes wave{to{background-position:240px 0}}
+
+/* SEASIDE: gulls gliding over the sea by day */
+.gulls{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.final:not(.has-sea) .gulls,.final[data-sky=night] .gulls{display:none}
+.gull{position:absolute;left:-80px;width:52px;color:rgba(26,24,28,.85);animation:glide 38s linear infinite}
+.final[data-sky=golden] .gull{color:rgba(40,22,18,.8)}
+.gull.g1{top:18%;animation-delay:-4s}
+.gull.g2{top:26%;width:38px;animation-duration:46s;animation-delay:-21s}
+.gull.g3{top:13%;width:30px;animation-duration:52s;animation-delay:-33s}
+.gull .wing{transform-origin:50% 60%;animation:flap 1.6s ease-in-out infinite}
+.gull.g2 .wing{animation-duration:1.9s}.gull.g3 .wing{animation-duration:2.2s}
+@keyframes glide{0%{transform:translate3d(0,0,0)}25%{transform:translate3d(30vw,-18px,0)}50%{transform:translate3d(60vw,8px,0)}75%{transform:translate3d(90vw,-12px,0)}100%{transform:translate3d(115vw,0,0)}}
+@keyframes flap{0%,100%{transform:scaleY(1)}35%{transform:scaleY(-.35)}55%{transform:scaleY(.9)}}
+@media(prefers-reduced-motion:reduce){.aurora::before,.aurora::after,.band::before,.gull,.gull .wing,.inview .steam b{animation:none!important}.steam{display:none}}
+
