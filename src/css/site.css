@@ -554,3 +554,20 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(194,122,68,.2)
 .ask-in input{flex:1;min-height:44px;border-radius:22px}
 .ask-send{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(180deg,#d08a52,#a9622f);color:#1a0f08;font-size:1.2rem}
 @media(max-width:760px){.ask{bottom:calc(84px + env(safe-area-inset-bottom,0px));right:12px}.ask-l{display:none}.ask-fab{padding:0 8px}.ask-panel{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;height:min(78svh,620px)}}
+
+/* BY THE SEA: live seascape behind the closing section */
+.final.has-sea{min-height:min(86svh,820px);cursor:crosshair}
+.final.has-sea .final-bg{display:none}
+.sea{position:absolute;inset:0;width:100%;height:100%;display:block}
+.final.has-sea::after{background:linear-gradient(180deg,var(--bg) 0%,transparent 22%,transparent 62%,rgba(14,12,11,.55) 85%,var(--bg) 100%),radial-gradient(70% 45% at 50% 42%,rgba(10,8,7,.45),transparent 70%)}
+.final .final-copy{text-shadow:0 2px 24px rgba(0,0,0,.55)}
+.sea-kicker{margin:0 0 10px;font:italic 500 clamp(1.1rem,1.8vw,1.4rem) 'Cormorant Garamond',serif;color:#f3d7b0}
+.sky-note{margin:22px 0 0;font-size:.8rem;color:#e8dcc6;opacity:.85}
+.sky-note::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#e0a06a;margin-right:8px;vertical-align:1px;animation:pulse 2.4s infinite}
+.sea-hint{margin:4px 0 0;font-size:.78rem;color:#cdbfa8;opacity:.75}
+.final:not(.has-sea) .sky-note,.final:not(.has-sea) .sea-hint{display:none}
+.final .btn{cursor:pointer}
+.final h2 .w>span{text-shadow:none}
+.final.has-sea .final-copy{position:relative;z-index:1}
+.final.has-sea .final-copy::before{content:"";position:absolute;inset:-14% -18%;z-index:-1;background:radial-gradient(closest-side,rgba(8,6,5,.55),rgba(8,6,5,.25) 60%,transparent);pointer-events:none}
+.final[data-sky=day] h2,.final[data-sky=golden] h2{color:#fff8ee}
