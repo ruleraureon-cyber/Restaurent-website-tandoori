@@ -70,7 +70,7 @@
   function addLine(line) {
     const ex = cart.find(l => l.key === line.key);
     if (ex) ex.qty += line.qty || 1; else cart.push({ qty: 1, ...line });
-    saveCart(); const b = $('#basketBtn'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+    saveCart(); ['#basketBtn', '#mbBasket'].forEach(q => { const b = $(q); b.classList.remove('bump', 'flash'); void b.offsetWidth; b.classList.add('bump', 'flash'); });
     if (!line.silent) toast('Added ' + line.name);
   }
   const qtyOf = id => (cart.find(l => l.key === id) || {}).qty || 0;
@@ -100,6 +100,7 @@
   }
   function drawCart() {
     const t = totals();
+    ['#basketBtn', '#mbBasket'].forEach(q => $(q).classList.toggle('has', t.n > 0));
     $('#bCount').textContent = t.n; $('#bTotal').textContent = money(t.total); $('#mbTotal').textContent = money(t.total);
     $('#obTotal').textContent = money(t.total);
     $('#obMsg').textContent = t.n ? `${t.n} item${t.n > 1 ? 's' : ''} \u00b7 ${mode === 'collection' ? 'collection' : 'delivery'}${t.disc ? ' \u00b7 ' + S.collection.discountPct + '% off applied' : ''}` : 'Your basket is empty';
@@ -364,7 +365,7 @@
     $('#ways').innerHTML = `<div class="way rv"><h3>Dine in</h3><p>White linen, leaded windows and the whole menu, seven days including bank holidays.</p><b>${S.hours.eatIn.map(r => fmtT(toMin(r[0])) + '\u2013' + fmtT(toMin(r[1]))).join(' \u00b7 ')}</b></div>
       <div class="way rv"><h3>Collection</h3><p>${c.on ? `${c.discountPct}% off collection orders over ${money(c.min)}.` : 'Collection is paused at the moment.'}</p><b>${S.hours.takeaway.map(r => fmtT(toMin(r[0])) + '\u2013' + fmtT(toMin(r[1]))).join(' \u00b7 ')}</b></div>
       <div class="way rv"><h3>Delivery</h3><p>${d.on ? `${d.fee ? money(d.fee) : 'Free'} home delivery within ${d.radius} miles, minimum order ${money(d.min)}.` : 'Delivery is paused at the moment.'}</p><b>${S.hours.takeaway.map(r => fmtT(toMin(r[0])) + '\u2013' + fmtT(toMin(r[1]))).join(' \u00b7 ')}</b></div>`;
-    $('#hours').innerHTML = `<div><span>Eating in \u00b7 7 days</span><b>${S.hours.eatIn.map(r => fmtT(toMin(r[0])) + '\u2013' + fmtT(toMin(r[1]))).join('<br>')}</b></div><div><span>Takeaway and delivery</span><b>${S.hours.takeaway.map(r => fmtT(toMin(r[0])) + '\u2013' + fmtT(toMin(r[1]))).join('<br>')}</b></div><div><span>Bank holidays</span><b>Open</b></div>`;
+    $('#hours').innerHTML = `<div class="${ICT.open ? 'now' : ''}"><span>Eating in \u00b7 7 days</span><b>${S.hours.eatIn.map(r => fmtT(toMin(r[0])) + '\u2013' + fmtT(toMin(r[1]))).join('<br>')}</b></div><div class="${ICT.takeawayOpen ? 'now' : ''}"><span>Takeaway and delivery</span><b>${S.hours.takeaway.map(r => fmtT(toMin(r[0])) + '\u2013' + fmtT(toMin(r[1]))).join('<br>')}</b></div><div><span>Bank holidays</span><b>Open</b></div>`;
     $('#creditList').innerHTML = CREDITS.map(c => `<li>${esc(c.alt)}: \u201c${esc(c.title)}\u201d by ${esc(c.author || 'unknown')}, <a href="${esc(safeUrl(c.licenseUrl) || safeUrl(c.source))}" rel="noopener">${esc(c.license)}</a>, via <a href="${esc(safeUrl(c.source))}" rel="noopener">Wikimedia Commons</a>. ${esc(c.changes)}.</li>`).join('');
     reveal();
   }
@@ -435,7 +436,7 @@
   function reveal() {
     if (rm || !window.gsap || !window.ScrollTrigger) return;
     document.documentElement.classList.add('js-motion');
-    $$('.rv:not([data-rv])').forEach(el => { el.dataset.rv = 1; gsap.to(el, { opacity: 1, y: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } }); });
+    $$('.rv:not([data-rv])').forEach(el => { el.dataset.rv = 1; gsap.to(el, { opacity: 1, y: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true, toggleActions: 'play play play play' } }); });
     ScrollTrigger.refresh();
   }
   function motion() {
@@ -447,8 +448,12 @@
     const tl = gsap.timeline({ scrollTrigger: { trigger: '#stage', start: 'top top', end: 'bottom bottom', scrub: .6 } });
     tl.to('#heroCopy', { opacity: 0, y: -40, duration: .3 }, .05).to('.scroll-cue', { opacity: 0, duration: .1 }, 0).to('#expCopy', { opacity: 1, y: 0, duration: .3 }, .45).to('#expCopy', { opacity: 0, y: -20, duration: .2 }, .85);
     gsap.fromTo('#finalBg', { scale: 1.15 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '#final', start: 'top bottom', end: 'bottom top', scrub: true } });
-    $$('.cg').forEach((el, k) => gsap.fromTo(el, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.2, ease: 'power3.inOut', delay: (k % 3) * .08, scrollTrigger: { trigger: el, start: 'top 90%', once: true } }));
+    $$('.cg').forEach((el, k) => gsap.fromTo(el, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.2, ease: 'power3.inOut', delay: (k % 3) * .08, scrollTrigger: { trigger: el, start: 'top 90%', once: true, toggleActions: 'play play play play' } }));
   }
+
+  /* glow follows the pointer across glowing buttons */
+  document.addEventListener('pointermove', e => { const g = e.target.closest && e.target.closest('.glow'); if (!g) return; const r = g.getBoundingClientRect(); g.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); g.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); }, { passive: true });
+  document.addEventListener('pointerdown', e => { const g = e.target.closest && e.target.closest('.glow'); if (!g) return; g.classList.remove('zap'); void g.offsetWidth; g.classList.add('zap'); }, { passive: true });
 
   /* ---------------- boot ---------------- */
   async function boot() {
@@ -460,7 +465,7 @@
       MENU = m; CREDITS = c; MENU.items.forEach(i => BY[i.id] = i);
       cart = cart.filter(l => l.key.startsWith('set:') ? l.key.split(':').slice(1).every(id => BY[id]) : BY[l.key]);
       renderMenu(); renderSections(); drawCart();
-      ICT.menu = MENU; ICT.openDish = openDish; ICT.addItem = addItem; ICT.qtyOf = qtyOf; ICT.fly = fly; dispatchEvent(new Event('ict:menu'));
+      ICT.menu = MENU; ICT.openSetMeal = openSetMeal; ICT.openBasket = () => openBasket(); Object.defineProperty(ICT, 'settings', { get: () => S, configurable: true }); ICT.openDish = openDish; ICT.addItem = addItem; ICT.qtyOf = qtyOf; ICT.fly = fly; dispatchEvent(new Event('ict:menu'));
     } catch (e) { $('#mlist').innerHTML = '<p class="warn">The menu couldn\'t load. Please call 01273 453379 to order.</p>'; }
     connectSettings();
   }

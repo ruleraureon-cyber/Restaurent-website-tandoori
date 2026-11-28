@@ -8,13 +8,14 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Restaurant","name":"Indian Cottage Tandoori","servesCuisine":"Indian","priceRange":"££","telephone":"+441273453379","email":"info@indiancottagetandoori.com","url":"https://indiancottagetandoori.com/","menu":"https://indiancottagetandoori.com/menu/","acceptsReservations":true,"address":{"@type":"PostalAddress","streetAddress":"74-76 High Street","addressLocality":"Shoreham-by-Sea","addressRegion":"West Sussex","postalCode":"BN43 5DB","addressCountry":"GB"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"12:00","closes":"14:30"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"17:00","closes":"23:30"}],"sameAs":["https://www.facebook.com/indiancottagetandoorishoreham/","https://www.instagram.com/indiancottagetandoori/"]}</script>
 
 <a class="skip" href="#menu">Skip to the menu</a>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
 <header class="nav" id="nav">
   <a class="logo" href="#top" aria-label="Indian Cottage Tandoori, back to top"><span>The</span>Indian Cottage Tandoori</a>
   <nav class="links" aria-label="Sections">
-    <a href="#menu">Menu</a><a href="#setmeal">Set meal</a><a href="#restaurant">Restaurant</a><a href="#book">Book</a><a href="#visit">Find us</a>
+    <a href="#menu" class="nav-menu glow">Menu</a><a href="#setmeal">Set meal</a><a href="#restaurant">Restaurant</a><a href="#book">Book</a><a href="#visit">Find us</a>
   </nav>
-  <button class="basket-btn" id="basketBtn" aria-label="Open basket"><span class="lbl">Basket</span> <b id="bCount">0</b> <span id="bTotal" class="bt">£0.00</span></button>
+  <button class="basket-btn glow" id="basketBtn" aria-label="Open basket"><span class="lbl">Basket</span> <b id="bCount">0</b> <span id="bTotal" class="bt">£0.00</span></button>
 </header>
 
 <main id="top">
@@ -28,7 +29,7 @@
         <h1>Indian Cottage Tandoori</h1>
         <p class="tag">Authentic Indian Cuisine. A Taste Worth Returning For.</p>
         <p class="sub">Experience authentic Indian flavours in the heart of Shoreham-by-Sea.</p>
-        <div class="cta"><a class="btn p" href="#menu">EXPLORE OUR MENU</a><a class="btn s" href="#order">ORDER ONLINE</a></div>
+        <div class="cta"><a class="btn p glow" href="#menu">EXPLORE OUR MENU</a><a class="btn s" href="#order">ORDER ONLINE</a></div>
       </div>
       <div class="exp-copy" id="expCopy">
         <h2>The Experience</h2>
@@ -93,12 +94,54 @@
   </section>
 
   <aside class="band season" id="season" hidden aria-label="Christmas and Boxing Day">
-    <div class="in ssn">
-      <h2>Christmas at the Cottage</h2>
-      <div class="ssn-d"><b>Christmas Day</b><span>Friday 25 December · <strong>£44.95</strong> per person</span></div>
-      <div class="ssn-d"><b>Boxing Day</b><span>Saturday 26 December · <strong>£31.95</strong> per person</span></div>
-      <p>Open both days 12:00pm to 10:00pm. Any starter and any main dish with pulao rice and a side dish or nan, plus papadom, onion salad, mango chutney, lime pickle and mint sauce. Fish, king prawn and lamb dishes £2 extra. Now taking bookings.</p>
-      <div class="cta"><a class="btn p" href="tel:+441273453379">CALL TO BOOK · 01273 453379</a><a class="btn s" href="#book">SEND A REQUEST</a></div>
+    <canvas class="snow" aria-hidden="true"></canvas>
+    <div class="in xm">
+      <div class="xm-top">
+        <div>
+          <h2>Christmas at the Cottage</h2>
+          <p class="xm-lead">The table's laid, the tandoor's lit and the candles are going. However your year has gone, bring everyone home to the table this Christmas.</p>
+        </div>
+        <div class="xm-count" id="xmCount" aria-live="off">
+          <p>Christmas Day lunch in</p>
+          <div class="xm-digits"><span><b data-u="d">--</b>days</span><span><b data-u="h">--</b>hours</span><span><b data-u="m">--</b>mins</span><span><b data-u="s">--</b>secs</span></div>
+        </div>
+      </div>
+
+      <div class="xm-grid">
+        <div class="xm-table">
+          <div class="xm-days" role="group" aria-label="Choose the day">
+            <button data-day="25" aria-pressed="true"><b>Christmas Day</b><small>Fri 25 Dec · £44.95 pp</small></button>
+            <button data-day="26" aria-pressed="false"><b>Boxing Day</b><small>Sat 26 Dec · £31.95 pp</small></button>
+          </div>
+          <svg class="xm-svg" viewBox="0 0 400 300" role="img" aria-label="Your Christmas table">
+            <defs>
+              <radialGradient id="xmCloth" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#f6eedf"/><stop offset="1" stop-color="#d9ccb5"/></radialGradient>
+              <radialGradient id="xmCandle" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="rgba(255,214,150,.9)"/><stop offset="1" stop-color="rgba(255,214,150,0)"/></radialGradient>
+            </defs>
+            <ellipse cx="200" cy="158" rx="150" ry="96" fill="#000" opacity=".35"/>
+            <ellipse cx="200" cy="150" rx="146" ry="92" fill="url(#xmCloth)"/>
+            <ellipse cx="200" cy="150" rx="146" ry="92" fill="none" stroke="#b03a2e" stroke-width="3" opacity=".6"/>
+            <g id="xmPlates"></g>
+            <g class="xm-centre"><circle cx="200" cy="150" r="34" fill="url(#xmCandle)" class="xm-flame-glow"/><rect x="194" y="132" width="12" height="22" rx="2" fill="#f3e7d0"/><path class="xm-flame" d="M200 118c5 6 6 10 0 15c-6-5-5-9 0-15z" fill="#ffb347"/><path d="M178 158c6-8 16-10 22-6c6-4 16-2 22 6c-10 4-34 4-44 0z" fill="#2f5d3a"/><circle cx="186" cy="157" r="3" fill="#c0392b"/><circle cx="214" cy="157" r="3" fill="#c0392b"/></g>
+          </svg>
+          <div class="xm-guests">
+            <span>Guests</span>
+            <div class="qc on"><button class="qb" data-g="-1" aria-label="One fewer guest">&minus;</button><b id="xmN" aria-live="polite">4</b><button class="qb" data-g="1" aria-label="One more guest">+</button></div>
+            <span class="xm-total" aria-live="polite"><small>Table total</small><strong id="xmTotal">£179.80</strong></span>
+          </div>
+          <button class="btn p glow" id="xmBook">REQUEST THIS TABLE</button>
+          <p class="fine">Any starter and any main with pulao rice and a side dish or nan, plus papadom, onion salad, mango chutney, lime pickle and mint sauce. Fish, king prawn and lamb dishes £2 extra. Open both days 12:00pm to 10:00pm.</p>
+        </div>
+
+        <div class="xm-cracker">
+          <p class="xm-ck-h">Pull a cracker</p>
+          <button class="cracker" id="cracker" aria-label="Pull the Christmas cracker">
+            <span class="ck ck-l"><i></i></span><span class="ck ck-r"><i></i></span><span class="bang" aria-hidden="true">SNAP!</span>
+          </button>
+          <div class="ck-msg" id="ckMsg" aria-live="polite"><p>Tap or drag the cracker apart.</p></div>
+          <div class="cta"><a class="btn s" href="tel:+441273453379">CALL 01273 453379</a></div>
+        </div>
+      </div>
     </div>
   </aside>
 
@@ -197,7 +240,7 @@
 </footer>
 
 <!-- mobile sticky order bar -->
-<div class="mbar" id="mbar"><a href="#menu" class="mb-menu">Menu</a><button id="mbBasket" class="btn p">BASKET · <span id="mbTotal">£0.00</span></button></div>
+<div class="mbar" id="mbar"><a href="#menu" class="mb-menu glow">Menu</a><button id="mbBasket" class="btn p glow">BASKET · <span id="mbTotal">£0.00</span></button></div>
 
 <!-- dish sheet / set meal / basket / checkout / settings live in one dialog layer -->
 <div class="veil" id="veil" hidden></div>
@@ -210,6 +253,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 <script src="js/app.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/showcase.js"></script>
+<script src="js/xmas.js"></script>
+<script src="js/cinema.js"></script>
+<script src="js/assistant.js"></script>
