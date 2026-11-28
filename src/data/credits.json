@@ -210,6 +210,16 @@
 "changes": "Cropped, colour graded and resized"
 },
 {
+"id": "coconut-curry",
+"alt": "Coconut curry with rice",
+"title": "Asian Chicken Curry (4652719000).jpg",
+"author": "Katrin Gilger",
+"license": "CC BY-SA 2.0",
+"licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+"source": "https://commons.wikimedia.org/wiki/File:Asian_Chicken_Curry_(4652719000).jpg",
+"changes": "Cropped, colour graded and resized"
+},
+{
 "id": "chana",
 "alt": "Chana",
 "title": "Chana Masala in Paulínia, 2023-10-16.jpg",
@@ -230,16 +240,6 @@
 "changes": "Cropped, colour graded and resized"
 },
 {
-"id": "coconut-curry",
-"alt": "Coconut curry with rice",
-"title": "Asian Chicken Curry (4652719000).jpg",
-"author": "Katrin Gilger",
-"license": "CC BY-SA 2.0",
-"licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-"source": "https://commons.wikimedia.org/wiki/File:Asian_Chicken_Curry_(4652719000).jpg",
-"changes": "Cropped, colour graded and resized"
-},
-{
 "id": "fish-tikka",
 "alt": "Fish tikka",
 "title": "Fish malai tikka.jpg",
@@ -257,6 +257,16 @@
 "license": "CC BY 2.0",
 "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
 "source": "https://commons.wikimedia.org/wiki/File:Tandoori_prawns_and_nan_bread.jpg",
+"changes": "Cropped, colour graded and resized"
+},
+{
+"id": "shashlik",
+"alt": "Shashlik skewers",
+"title": "14T 20240408 20.jpg",
+"author": "BeshevI",
+"license": "CC BY-SA 4.0",
+"licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+"source": "https://commons.wikimedia.org/wiki/File:14T_20240408_20.jpg",
 "changes": "Cropped, colour graded and resized"
 }
 ]
