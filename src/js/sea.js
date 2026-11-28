@@ -6,9 +6,9 @@
   const T = window.THREE, box = document.getElementById('final'); if (!T || !box) return;
   const rm = matchMedia('(prefers-reduced-motion: reduce)').matches, small = innerWidth < 760;
   const cv = document.createElement('canvas'); cv.className = 'sea'; cv.setAttribute('aria-hidden', 'true');
-  box.insertBefore(cv, box.firstChild);
+  cv.className = 'sea seabg'; document.body.insertBefore(cv, document.body.firstChild);
   let R; try { R = new T.WebGLRenderer({ canvas: cv, antialias: !small, alpha: false, powerPreference: 'high-performance' }); } catch (e) { cv.remove(); return; }
-  box.classList.add('has-sea');
+  box.classList.add('has-sea'); document.documentElement.classList.add('sea-on');
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .1, 400);
 
   /* time of day in Shoreham: 0 night .. 1 midday, with a warm band around sunset */
@@ -48,7 +48,7 @@
 
   /* the sea */
   const seg = small ? 110 : 200;
-  const geo = new T.PlaneGeometry(220, 220, seg, seg); geo.rotateX(-Math.PI / 2);
+  const geo = new T.PlaneGeometry(260, 300, seg, Math.round(seg * 1.2)); geo.rotateX(-Math.PI / 2);
   const seaMat = new T.ShaderMaterial({ uniforms: U, vertexShader: `uniform float uTime;uniform vec3 uRip[4];varying vec3 vW;varying float vH;
       float wv(vec2 p,vec2 d,float f,float a,float s){return a*sin(dot(p,d)*f+uTime*s);}
       float H(vec2 p){float h=wv(p,normalize(vec2(1.,.3)),.18,.55,1.1)+wv(p,normalize(vec2(-.4,1.)),.27,.32,1.6)+wv(p,normalize(vec2(.7,-.6)),.55,.12,2.3)+wv(p,normalize(vec2(-1.,-.2)),1.1,.05,3.1);
@@ -89,24 +89,28 @@
 
   /* camera, pointer and ripples */
   let yaw = 0, pitch = 0, ty = 0, tp = 0, rip = 0;
-  function size() { const w = box.clientWidth, h = box.clientHeight; R.setPixelRatio(Math.min(devicePixelRatio, small ? 1 : 1.5)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-  new ResizeObserver(size).observe(box); size();
-  box.addEventListener('pointermove', e => { const r = box.getBoundingClientRect(); ty = ((e.clientX - r.left) / r.width - .5) * -.5; tp = ((e.clientY - r.top) / r.height - .5) * .12; }, { passive: true });
-  box.addEventListener('pointerleave', () => { ty = tp = 0; });
+  function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(small ? .6 : Math.min(devicePixelRatio, 1) * .85); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  addEventListener('resize', size); size();
+  addEventListener('pointermove', e => { ty = (e.clientX / innerWidth - .5) * -.35; tp = (e.clientY / innerHeight - .5) * .08; }, { passive: true });
+  document.addEventListener('pointerleave', () => { ty = tp = 0; });
   const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), hit = new T.Vector3();
   box.addEventListener('pointerdown', e => {
     if (e.target.closest('a,button')) return;
-    const r = box.getBoundingClientRect(); ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -((e.clientY - r.top) / r.height * 2 - 1) }, cam);
+    ray.setFromCamera({ x: e.clientX / innerWidth * 2 - 1, y: -(e.clientY / innerHeight * 2 - 1) }, cam);
     if (ray.ray.intersectPlane(plane, hit)) { U.uRip.value[rip % 4].set(hit.x, hit.z, U.uTime.value); rip++; }
   });
 
-  let vis = false, running = false, last = performance.now(), t = 0;
-  new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis && !running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }, { rootMargin: '100px' }).observe(box);
+  let vis = false, running = false, last = performance.now(), t = 0, skip = 0;
+  const stage = document.getElementById('stage');
+  const check = () => { const st = stage ? stage.getBoundingClientRect() : null; const v = !(st && st.bottom > innerHeight * .98) && !document.hidden; cv.style.opacity = v ? '' : '0'; if (v && !vis) { vis = true; if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } } vis = v; };
+  addEventListener('scroll', check, { passive: true }); document.addEventListener('visibilitychange', check); check();
   function tick(now) {
+    if (small && (skip ^= 1)) { if (vis && !rm) requestAnimationFrame(tick); else running = false; return; }
     const dt = Math.min((now - last) / 1000, .05); last = now; if (!rm) t += dt; U.uTime.value = t;
     yaw += (ty - yaw) * .04; pitch += (tp - pitch) * .04;
-    const sp = box.getBoundingClientRect(), k = 1 - Math.min(1, Math.max(0, (sp.top + sp.height) / (innerHeight + sp.height)));
-    cam.position.set(Math.sin(t * .07) * .6, 3.2 + Math.sin(t * .4) * .12 - k * .8, 12 - k * 6);
+    const max = document.documentElement.scrollHeight - innerHeight, pg = max > 0 ? scrollY / max : 0;
+    const along = pg * 70, end = Math.max(0, (pg - .9) / .1);
+    cam.position.set(Math.sin(t * .07) * .6 + Math.sin(pg * 6) * 1.5, 3.4 + Math.sin(t * .4) * .12 - end * .9, 40 - along);
     cam.rotation.set(-.06 + pitch, yaw, Math.sin(t * .3) * .006, 'YXZ');
     R.render(scene, cam);
     if (vis && !document.hidden && !rm) requestAnimationFrame(tick); else running = false;

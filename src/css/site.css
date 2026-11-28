@@ -615,3 +615,15 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(194,122,68,.2)
 .rgrid figure.is-live::after{content:"Touch the photo";position:absolute;left:12px;bottom:10px;padding:4px 10px;font-size:.72rem;color:#f1e8d8;background:rgba(14,12,11,.55);border:1px solid rgba(201,164,92,.35);border-radius:12px;opacity:.85;transition:opacity .6s;pointer-events:none}
 .rgrid figure.is-live:hover::after{opacity:0}
 .rgrid .r2.is-live::after{content:none}
+
+/* THE SEA BEHIND THE WHOLE SITE */
+.seabg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;transition:opacity .8s}
+.sea-on body{background:#0b0d12}
+.sea-on .band:not(.season):not(.showcase-band){background-color:rgba(10,9,9,.5)}
+.sea-on .cuisine,.sea-on .order,.sea-on .menu{background-color:rgba(14,11,9,.58)!important}
+.sea-on .setmeal{background:linear-gradient(180deg,rgba(18,13,10,.62),rgba(30,18,13,.66))!important}
+.sea-on .showcase-band{background:radial-gradient(80% 70% at 50% 60%,rgba(43,25,16,.7),rgba(14,12,11,.5) 75%)}
+.sea-on .final.has-sea{background:transparent}
+.sea-on .final.has-sea::after{background:linear-gradient(180deg,rgba(10,9,9,.5) 0%,transparent 18%,transparent 70%,rgba(10,9,9,.55) 100%),radial-gradient(70% 45% at 50% 42%,rgba(8,7,6,.42),transparent 70%)}
+.sea-on .foot{background:rgba(8,7,6,.86)}
+.sea-on .aurora{z-index:0}
