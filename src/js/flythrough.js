@@ -192,10 +192,10 @@
   addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
   cv.parentElement.addEventListener('pointerdown', () => { gust = 1; }, { passive: true });
 
-  const FLY = 8, OPEN = 2.6; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
+  const FLY = 8, OPEN = 2.6; let autoEnter = !rm, entered = false, scrolled = false, enterAt = 0, enterAmt = 0; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
   const replay = document.createElement('button'); replay.className = 'replay'; replay.textContent = 'Replay the flight';
  replay.hidden = true;
-  replay.onclick = () => { t0 = performance.now(); document.documentElement.classList.remove('arrived'); replay.hidden = true; };
+  replay.onclick = () => { t0 = performance.now(); document.documentElement.classList.remove('arrived'); replay.hidden = true; autoEnter = false; entered = false; enterAmt = 0; };
   cv.parentElement.appendChild(replay);
   function begin() { began = true; t0 = performance.now() - (rm ? (FLY + OPEN) * 1000 : 0); document.documentElement.classList.add('fly-ready'); loop(); }
   new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) loop(); }).observe(cv);
@@ -217,8 +217,16 @@
       cam.position.x += Math.sin(clock * .25) * .06 + mx * .35; cam.position.y += Math.sin(clock * .33) * .03 - my * .15;
       look.x += mx * .12;
     }
-    cam.lookAt(look);
+    // once the doors are open: walk through the doorway and carry on down the page
     const o = ease(Math.min(1, Math.max(0, (s - FLY + .3) / OPEN))); U.uOpen.value = o;
+    if (o >= 1 && autoEnter && !entered && scrollY < 40) { entered = true; enterAt = now; }
+    if (entered && now - enterAt > 900 && !scrolled) { scrolled = true; const next = document.getElementById('cuisine');
+      if (next) { if (ICT.lenis) ICT.lenis.scrollTo(next, { offset: -64, duration: 1.8, easing: x => 1 - Math.pow(1 - x, 3) }); else next.scrollIntoView({ behavior: 'smooth' }); } }
+    const want = entered && scrollY > 8 ? 1 : entered && now - enterAt < 2600 ? Math.min(1, (now - enterAt) / 1600) : 0;
+    enterAmt += (want - enterAmt) * Math.min(1, dt * 2.2);
+    if (enterAmt > .001) { const d = new T.Vector3(wx(um), wy(DOOR.v0) + dH * .48, -.8), e = enterAmt * enterAmt * (3 - 2 * enterAmt);
+      cam.position.lerp(d.clone().setZ(.6), e * .92); look.lerp(d, e); }
+    cam.lookAt(look);
     leftLeaf.rotation.y = o * 1.75; rightLeaf.rotation.y = -o * 1.75; // swing inwards
     doorGlow.material.opacity = o * .07 * (.92 + .08 * Math.sin(clock * 6)); spill.material.opacity = o * (.35 + D.night * .3);
     lamps.forEach((l, i) => { l.material.opacity = (.35 + D.night * .55 + D.gold * .2) * (.85 + .15 * Math.sin(clock * 5 + i * 2)); });
