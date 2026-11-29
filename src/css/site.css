@@ -715,3 +715,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(194,122,68,.2)
 .drag-hint{position:absolute;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;margin:0;padding:6px 14px;border-radius:16px;background:rgba(14,12,11,.5);color:#e8dcc6;font-size:.78rem;opacity:0;transition:opacity 1s;pointer-events:none}
 .arrived .drag-hint{opacity:.9}
 @media(max-width:760px){.drag-hint{display:none}}
+
+/* tighter rhythm: sections flow into one another */
+.band{padding-block:clamp(36px,4.2vw,64px)}
+.final{padding-block:clamp(56px,7vw,96px)}
