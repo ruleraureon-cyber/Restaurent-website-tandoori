@@ -190,17 +190,13 @@
 
   const veil = document.createElement('div'); veil.className = 'cloudveil'; veil.setAttribute('aria-hidden', 'true'); cv.after(veil);
   let mx = 0, my = 0, gust = 0;
-  let yaw = 0, yawT = 0, dragging = false, dx0 = 0, lastDrag = 0;
-  const hero = cv.parentElement;
-  hero.addEventListener('pointerdown', e => { if (e.target.closest('a,button')) return; dragging = true; dx0 = e.clientX; lastDrag = performance.now(); });
-  addEventListener('pointermove', e => { if (!dragging) return; yawT = Math.max(-1.4, Math.min(1.4, yawT - (e.clientX - dx0) / innerWidth * 2.4)); dx0 = e.clientX; lastDrag = performance.now(); }, { passive: true });
-  addEventListener('pointerup', () => { dragging = false; lastDrag = performance.now(); });
+
   addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
   cv.parentElement.addEventListener('pointerdown', () => { gust = 1; }, { passive: true });
 
-  const FLY = 12, OPEN = 2.6; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
+  const FLY = 9.5, OPEN = 2.6; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
   const replay = document.createElement('button'); replay.className = 'replay'; replay.textContent = 'Replay the flight';
-  const hint = document.createElement('p'); hint.className = 'drag-hint'; hint.textContent = 'Drag to look around the cottage'; cv.parentElement.appendChild(hint); replay.hidden = true;
+ replay.hidden = true;
   replay.onclick = () => { t0 = performance.now(); document.documentElement.classList.remove('arrived'); replay.hidden = true; };
   cv.parentElement.appendChild(replay);
   function begin() { began = true; t0 = performance.now() - (rm ? (FLY + OPEN) * 1000 : 0); document.documentElement.classList.add('fly-ready'); loop(); }
@@ -211,15 +207,13 @@
   function tick(now) {
     const dt = Math.min((now - last) / 1000, .05); last = now; clock += rm ? 0 : dt; U.uT.value = clock;
     const s = (now - t0) / 1000, k = ease(Math.min(1, s / FLY)), E = endPose();
-    const CEN = new T.Vector3(1.2, 3.2, zc), th = -Math.PI * 2 * (1 - k), rr = 30 + (E.pos.z - zc - 30) * k, hh = 22 + (E.pos.y - 22) * k;
-    const orbit = new T.Vector3(CEN.x + rr * Math.sin(th), hh, CEN.z + rr * Math.cos(th)), land = Math.min(1, Math.max(0, (k - .86) / .14));
-    cam.position.copy(orbit.lerp(E.pos, land * land * (3 - 2 * land)));
-    look.copy(CEN).lerp(E.look, Math.min(1, Math.max(0, (k - .7) / .3)));
-    if (k >= 1) { yaw += (yawT - yaw) * Math.min(1, dt * 4); if (!dragging && performance.now() - lastDrag > 2500) yawT *= Math.pow(.2, dt);
-      const rel = cam.position.clone().sub(CEN).applyAxisAngle(new T.Vector3(0, 1, 0), yaw); cam.position.copy(CEN).add(rel);
-      const rl = look.clone().sub(CEN).applyAxisAngle(new T.Vector3(0, 1, 0), yaw); look.copy(CEN).add(rl); }
-    { const dx = cam.position.x - CEN.x, dz = cam.position.z - CEN.z, ct = dz / Math.max(.001, Math.hypot(dx, dz)); U.uFront.value = Math.min(1, Math.max(0, (ct - .62) / .26)); frontParts.forEach(m => { m.material.opacity = 1 - U.uFront.value; m.visible = U.uFront.value < .99; }); }
-    if (k >= 1 && !dragging && Math.abs(yaw) < .05) { // arrived: breathe, sway with the pointer
+    const CEN = new T.Vector3(1.2, 3.2, zc);
+    // straight down from high above, then a smooth glide forward and down to the front
+    const P0 = new T.Vector3(1.2, 36, 9), P1 = new T.Vector3(1.0, 22, 20), P2 = new T.Vector3(E.pos.x, E.pos.y + 5, E.pos.z + 7);
+    cam.position.copy(bez(P0, P1, P2, E.pos, k));
+    look.copy(new T.Vector3(1.2, 0, -3)).lerp(E.look, Math.min(1, Math.max(0, (k - .15) / .85)));
+    { const dx = cam.position.x - CEN.x, dz = cam.position.z - CEN.z, ct = dz / Math.max(.001, Math.hypot(dx, dz)); const el = Math.atan2(cam.position.y - 4, Math.hypot(dx, dz)), ef = 1 - Math.min(1, Math.max(0, (el - .45) / .3)); U.uFront.value = Math.min(1, Math.max(0, (ct - .62) / .26)) * ef; frontParts.forEach(m => { m.material.opacity = 1 - U.uFront.value; m.visible = U.uFront.value < .99; }); }
+    if (k >= 1) { // arrived: breathe, sway with the pointer
       cam.position.x += Math.sin(clock * .25) * .12 + mx * 1.1; cam.position.y += Math.sin(clock * .33) * .06 - my * .5;
       look.x += mx * .4;
     }
@@ -229,9 +223,9 @@
     doorGlow.material.opacity = o * .07 * (.92 + .08 * Math.sin(clock * 6)); spill.material.opacity = o * (.35 + D.night * .3);
     lamps.forEach((l, i) => { l.material.opacity = (.35 + D.night * .55 + D.gold * .2) * (.85 + .15 * Math.sin(clock * 5 + i * 2)); });
     if (o > .35 && !document.documentElement.classList.contains('arrived')) { document.documentElement.classList.add('arrived'); replay.hidden = rm; }
-    clouds.forEach(c => { c.position.x += c.userData.v * dt * (c.userData.low ? 1.4 : .5); if (c.position.x > 70) c.position.x = -70; c.material.opacity = c.userData.low ? .75 * Math.min(1, Math.max(0, (cam.position.y - 17) / 5)) : .45; });
+    clouds.forEach(c => { c.position.x += c.userData.v * dt * (c.userData.low ? 1.4 : .5); if (c.position.x > 70) c.position.x = -70; c.material.opacity = c.userData.low ? .75 * Math.min(1, Math.max(0, (cam.position.y - 20) / 8)) : .45; });
     gulls.forEach(g => { const u = g.userData, x = ((clock * u.sp + u.ph) % 30) - 15; g.position.set(x, u.y + Math.sin(clock * .7 + u.ph) * .4, u.z); g.scale.y = u.h * (.55 + .45 * Math.abs(Math.sin(clock * 4 + u.ph))); });
-    veil.style.opacity = Math.min(1, Math.max(0, (cam.position.y - 18) / 4)).toFixed(3); veil.style.setProperty('--cx', (clock * 18 % 400) + 'px');
+    veil.style.opacity = Math.min(1, Math.max(0, (cam.position.y - 27) / 8)).toFixed(3); veil.style.setProperty('--cx', (clock * 18 % 400) + 'px');
     bulbs.forEach(b => { b.material.opacity = (.55 + N * .45 + D.gold * .2) * (.7 + .3 * Math.sin(clock * 3 + b.userData.ph * 3)); });
     smoke.forEach(sp => { const u = sp.userData; u.t = (u.t + dt * .09) % 1; const q = u.t; sp.position.set(C0.x + q * 1.6 + Math.sin(clock * .6 + q * 5) * .25, C0.y + .9 + q * 4.2, C0.z + q * .6); const z = .8 + q * 3.2; sp.scale.set(z * .7, z * 1.2, 1); sp.material.opacity = Math.sin(q * Math.PI) * .35; });
     gust *= Math.pow(.3, dt); U.uGust.value = gust;
