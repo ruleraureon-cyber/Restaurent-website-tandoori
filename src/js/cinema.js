@@ -64,7 +64,7 @@
 
   /* 3D tilt toward the cursor */
   if (fine) {
-    const TILT = '.dc, .fcard, .way, .cg, .sm-pic, .rgrid figure, .map, .ssn-d';
+    const TILT = '.dc, .fcard, .way, .cg, .sm-pic, .rgrid figure, .ssn-d';
     let cur = null, raf = 0, ev = null;
     const apply = () => {
       raf = 0; if (!cur || !ev) return; const r = cur.getBoundingClientRect();
