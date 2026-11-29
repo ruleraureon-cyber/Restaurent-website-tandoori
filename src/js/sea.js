@@ -102,7 +102,7 @@
 
   let vis = false, running = false, last = performance.now(), t = 0, skip = 0;
   const stage = document.getElementById('stage');
-  const check = () => { const st = stage ? stage.getBoundingClientRect() : null; const v = !(st && st.bottom > innerHeight * .98) && !document.hidden; cv.style.opacity = v ? '' : '0'; if (v && !vis) { vis = true; if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } } vis = v; };
+  const check = () => { const st = stage ? stage.getBoundingClientRect() : null; const v = !(st && st.bottom > innerHeight + 2) && !document.hidden; cv.style.opacity = v ? '' : '0'; if (v && !vis) { vis = true; if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } } vis = v; };
   addEventListener('scroll', check, { passive: true }); document.addEventListener('visibilitychange', check); check();
   function tick(now) {
     if (small && (skip ^= 1)) { if (vis && !rm) requestAnimationFrame(tick); else running = false; return; }

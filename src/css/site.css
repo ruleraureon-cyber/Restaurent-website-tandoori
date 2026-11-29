@@ -627,3 +627,34 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(194,122,68,.2)
 .sea-on .final.has-sea::after{background:linear-gradient(180deg,rgba(10,9,9,.5) 0%,transparent 18%,transparent 70%,rgba(10,9,9,.55) 100%),radial-gradient(70% 45% at 50% 42%,rgba(8,7,6,.42),transparent 70%)}
 .sea-on .foot{background:rgba(8,7,6,.86)}
 .sea-on .aurora{z-index:0}
+
+/* OPENING: drone-style flight into the cottage */
+.still{background-image:url(../img/exterior.jpg)!important}
+.sticky{background:#0b0a09}
+#gl{opacity:0;transition:opacity 1.2s}
+.fly-ready #gl{opacity:1}
+.hero-copy h1,.hero-copy .tag,.hero-copy .sub{text-shadow:0 2px 30px rgba(0,0,0,.65)}
+.hero-copy::before{content:"";position:absolute;inset:-18% -30% -18% -20%;z-index:-1;background:radial-gradient(closest-side,rgba(8,6,5,.55),transparent);pointer-events:none}
+
+/* THE RESTAURANT: one large living photograph */
+.rgrid{grid-template-columns:1fr!important;grid-template-rows:auto!important}
+.rgrid .r1{grid-row:auto!important;grid-column:auto!important;aspect-ratio:16/8}
+@media(max-width:760px){.rgrid .r1{aspect-ratio:4/5}}
+
+/* ONE CONTINUOUS PAGE: no section boxes, borders or dividers */
+.sea-on body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(9,8,8,.55),rgba(9,8,8,.42) 50%,rgba(9,8,8,.55))}
+.sea-on .band,.sea-on .band:not(.season):not(.showcase-band),.sea-on .cuisine,.sea-on .order,.sea-on .menu,.sea-on .setmeal,.sea-on .showcase-band,.sea-on .foot{background:transparent!important;border:0!important}
+.band::before{display:none!important}
+.sea-on .season{background:transparent!important;border:0!important}
+.sea-on .season::after{content:"";position:absolute;inset:-12% 0;z-index:-1;pointer-events:none;background:radial-gradient(60% 50% at 25% 40%,rgba(90,22,16,.45),transparent 70%),radial-gradient(50% 45% at 85% 70%,rgba(20,60,38,.35),transparent 70%)}
+.sea-on .season .snow{-webkit-mask-image:linear-gradient(180deg,transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(180deg,transparent,#000 15%,#000 85%,transparent)}
+.sea-on .showcase-band::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(55% 60% at 35% 55%,rgba(60,32,18,.4),transparent 70%)}
+.sea-on .final.has-sea::after{background:radial-gradient(70% 45% at 50% 42%,rgba(8,7,6,.35),transparent 70%)}
+.sea-on .foot{padding-top:24px}
+.sticky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22vh;z-index:1;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(9,8,8,.85))}
+.xm-table,.xm-cracker,.way,.order-bar{background:rgba(12,9,8,.5)!important}
+.season,.showcase-band{isolation:isolate}
+
+.seabg{transition:opacity .35s}
+.sea-on .sticky{background:transparent}
+.sticky::after{display:none}
