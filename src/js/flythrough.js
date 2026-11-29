@@ -29,8 +29,8 @@
   }
   const D = { night: 0, gold: 0 }; // the opening always matches the photo's real daylight (daylight() kept for reference)
   const C = h => new T.Color(h);
-  const skyTop = C('#2c5c8c').lerp(C('#33305a'), D.gold * .8).lerp(C('#070b1c'), D.night);
-  const skyHor = C('#b9cfdc').lerp(C('#f19a5c'), D.gold).lerp(C('#1e2542'), D.night);
+  const skyTop = C('#0e0c0b');
+  const skyHor = C('#2b211a');
   scene.fog = new T.Fog(skyHor.clone(), 18, 80);
 
   /* sky dome */
@@ -60,7 +60,7 @@
         float fl=.85+.15*sin(uT*7.+h(floor(uv*40.))*30.)*sin(uT*2.3+h(floor(uv*20.))*9.);
         
         if(vUv.x<.16||vUv.x>.975||vUv.y<.035)discard;
-        float a=smoothstep(.16,.19,vUv.x)*smoothstep(.975,.95,vUv.x)*smoothstep(.1,.26,d)*uFront;
+        float a=smoothstep(.16,.3,vUv.x)*smoothstep(.975,.86,vUv.x)*smoothstep(.035,.17,vUv.y)*smoothstep(.1,.26,d)*uFront;
         gl_FragColor=vec4(c,a);}` }));
   facade.position.y = H / 2; scene.add(facade);
 
@@ -68,7 +68,7 @@
   const roadTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#6b6765'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 5000; i++) { const v = 80 + Math.random() * 60 | 0; g.fillStyle = `rgba(${v},${v - 4},${v - 8},.35)`; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1 + Math.random() * 2); }
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(100, 100); t.encoding = T.sRGBEncoding; return t; })();
-  const ground = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshBasicMaterial({ map: roadTex, color: C('#ffffff').multiplyScalar(.72 - D.night * .45) }));
+  const ground = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshBasicMaterial({ color: C('#0e0c0b'), fog: false }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, 0); scene.add(ground);
 
   /* the doors: two leaves cut from the photo, hinged at the frame */
@@ -125,20 +125,19 @@
   const chimneys = [[1.36, 9.6], [-4.35, 9.4]].map(([x, top]) => box(.95, top - B.ridge + .6, 1, x, (top + B.ridge - .6) / 2, zc, shade('#d9d2c6', .85)));
   // pavement, road, neighbours, lamp posts
   const flat = (w, d, x, z, y, col) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ color: col })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); return m; };
-  [[-30, 12, 5.8, '#ebe2d0'], [31, 13, 6.4, '#f1ece3'], [-46, 11, 5.2, '#d9cbb3'], [47, 12, 5.6, '#e4dccd']].forEach(([x, w, h, c]) => { const m = box(w, h, 7, x, h / 2, -4.2, shade(c, .78)); house.remove(m); scene.add(m);
-    const r = new T.Mesh(new T.CylinderGeometry(.01, w * .74, 7.4, 4, 1), new T.MeshBasicMaterial({ map: slateTex, color: shade('#ffffff', .7) })); r.rotation.y = Math.PI / 4; r.scale.set(1, .22, .62); r.position.set(x, h + .8, -4.2); scene.add(r); });
+  const neighbours = [];
+  [[-30, 12, 5.8, '#ebe2d0'], [31, 13, 6.4, '#f1ece3'], [-46, 11, 5.2, '#d9cbb3'], [47, 12, 5.6, '#e4dccd']].forEach(([x, w, h, c]) => { const m = box(w, h, 7, x, h / 2, -4.2, shade(c, .78)); house.remove(m); scene.add(m); neighbours.push(m);
+    const r = new T.Mesh(new T.CylinderGeometry(.01, w * .74, 7.4, 4, 1), new T.MeshBasicMaterial({ map: slateTex, color: shade('#ffffff', .7) })); r.rotation.y = Math.PI / 4; r.scale.set(1, .22, .62); r.position.set(x, h + .8, -4.2); scene.add(r); neighbours.push(r); });
   const post = x => { const m = new T.Mesh(new T.CylinderGeometry(.07, .09, 4.2, 8), new T.MeshBasicMaterial({ color: shade('#1a1816', 1) })); m.position.set(x, 2.1, 3); scene.add(m); return m; };
-  [-7.2, 10.2].forEach(post);
 
   /* ---- decorations ---- */
   const bulbs = [];
   const bulb = (x, y, z, col) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: soft, color: col, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); sp.scale.set(.32, .32, 1); sp.position.set(x, y, z); sp.userData.ph = Math.random() * 6; scene.add(sp); bulbs.push(sp); return sp; };
   for (let i = 0; i <= 34; i++) { const t = i / 34, x = B.x0 + .1 + t * (B.x1 - B.x0 - .2); bulb(x, B.y1 - .32 - Math.sin(t * Math.PI * 9) ** 2 * .22, .52, i % 2 ? 0xffd49a : 0xffb46a); }
   for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; bulb(wx(um) - Math.cos(a) * dW * .62, wy(DOOR.v1) + .1 + Math.sin(a) * .5, .45, 0xffe1b0); }
-  [-7.2, 10.2].forEach(x => { bulbs.push(glow(0xffcf8a, 1.4, x, 4.3, 3)); });
   // planters either side of the door
   [wx(DOOR.u0) - .55, wx(DOOR.u1) + .55].forEach(x => {
-    const pl = new T.Mesh(new T.BoxGeometry(.8, .55, .55), new T.MeshBasicMaterial({ color: shade('#3a2617', 1) })); pl.position.set(x, .28, .55); scene.add(pl);
+    const pl = new T.Mesh(new T.BoxGeometry(.8, .55, .55), new T.MeshBasicMaterial({ color: C('#1a110a') })); pl.position.set(x, .28, .55); scene.add(pl);
     for (let i = 0; i < 16; i++) { const f = new T.Mesh(new T.SphereGeometry(.09 + Math.random() * .05, 8, 6), new T.MeshBasicMaterial({ color: shade(['#c0392b', '#f3e7d0', '#8e44ad', '#e67e22', '#2f6d3a', '#2f6d3a'][i % 6], 1) })); f.position.set(x + (Math.random() - .5) * .62, .6 + Math.random() * .22, .55 + (Math.random() - .5) * .36); scene.add(f); }
   });
   // a Christmas wreath on the door until Boxing Day
@@ -152,7 +151,7 @@
   // smoke from the chimney
   const smokeT = [1, 2, 3].map(i => L.load(`img/fx/smoke${i}.png`));
   const smoke = []; for (let i = 0; i < 7; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: smokeT[i % 3], color: shade('#f2eee8', 1.1), transparent: true, depthWrite: false, opacity: 0 })); sp.userData = { t: i / 7 }; scene.add(sp); smoke.push(sp); }
-  chimneys.forEach(c => frontParts.push(c)); frontParts.forEach(m => { m.material.transparent = true; });
+  house.traverse(o => { if (o.isMesh && !frontParts.includes(o)) frontParts.push(o); }); neighbours.forEach(o => frontParts.push(o)); frontParts.forEach(m => { m.material.transparent = true; });
   const C0 = chimneys[0].position;
 
   /* clouds: thick around the camera's starting height, thin and high in the sky later */
@@ -176,11 +175,10 @@
   melt.frustumCulled = false; melt.renderOrder = 999; scene.add(melt);
 
   /* camera: from the clouds to the full front view */
-  function endPose() {
-    const a = cam.aspect, tv = Math.tan(T.MathUtils.degToRad(cam.fov / 2));
-    const zW = (W * .48) / (tv * a), zH = (H * .53) / tv, z = a >= 1 ? Math.min(zW, zH) : zH * .95;
-    if (a < 1) return { pos: new T.Vector3(wx(um) * .85, 3.4, zH * (a < .8 ? .95 : 1.05)), look: new T.Vector3(wx(um) * .85, a < .8 ? -.2 : 1.1, 0) };
-    return { pos: new T.Vector3(.4, H * .47, z), look: new T.Vector3(.4, H * .45, 0) };
+  function endPose() { // close on the front door and its sign
+    const a = cam.aspect, x = wx(um);
+    if (a < 1) return { pos: new T.Vector3(x, 2.7, a < .8 ? 9.4 : 8.6), look: new T.Vector3(x, a < .8 ? .7 : 1.4, 0) };
+    return { pos: new T.Vector3(x - .3, 2.6, 7.6), look: new T.Vector3(x - .3, 2.25, 0) };
   }
   const P = [new T.Vector3(-7, 34, 30), new T.Vector3(8, 22, 34), new T.Vector3(5, 9, 24)];
   const bez = (a, b, c, d, t) => { const u = 1 - t; return a.clone().multiplyScalar(u * u * u).add(b.clone().multiplyScalar(3 * u * u * t)).add(c.clone().multiplyScalar(3 * u * t * t)).add(d.clone().multiplyScalar(t * t * t)); };
@@ -194,7 +192,7 @@
   addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
   cv.parentElement.addEventListener('pointerdown', () => { gust = 1; }, { passive: true });
 
-  const FLY = 9.5, OPEN = 2.6; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
+  const FLY = 8, OPEN = 2.6; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
   const replay = document.createElement('button'); replay.className = 'replay'; replay.textContent = 'Replay the flight';
  replay.hidden = true;
   replay.onclick = () => { t0 = performance.now(); document.documentElement.classList.remove('arrived'); replay.hidden = true; };
@@ -208,18 +206,20 @@
     const dt = Math.min((now - last) / 1000, .05); last = now; clock += rm ? 0 : dt; U.uT.value = clock;
     const s = (now - t0) / 1000, k = ease(Math.min(1, s / FLY)), E = endPose();
     const CEN = new T.Vector3(1.2, 3.2, zc);
-    // straight down from high above, then a smooth glide forward and down to the front
-    const P0 = new T.Vector3(1.2, 36, 9), P1 = new T.Vector3(1.0, 22, 20), P2 = new T.Vector3(E.pos.x, E.pos.y + 5, E.pos.z + 7);
+    // from a modest height down the street, gliding smoothly in to the front door
+    const P0 = new T.Vector3(.6, 11, 36), P1 = new T.Vector3(1.6, 8, 24), P2 = new T.Vector3(E.pos.x, E.pos.y + .8, E.pos.z + 7);
     cam.position.copy(bez(P0, P1, P2, E.pos, k));
-    look.copy(new T.Vector3(1.2, 0, -3)).lerp(E.look, Math.min(1, Math.max(0, (k - .15) / .85)));
-    { const dx = cam.position.x - CEN.x, dz = cam.position.z - CEN.z, ct = dz / Math.max(.001, Math.hypot(dx, dz)); const el = Math.atan2(cam.position.y - 4, Math.hypot(dx, dz)), ef = 1 - Math.min(1, Math.max(0, (el - .45) / .3)); U.uFront.value = Math.min(1, Math.max(0, (ct - .62) / .26)) * ef; frontParts.forEach(m => { m.material.opacity = 1 - U.uFront.value; m.visible = U.uFront.value < .99; }); }
+    look.copy(new T.Vector3(1.4, 3.6, 0)).lerp(E.look, k);
+    { const dx = cam.position.x - CEN.x, dz = cam.position.z - CEN.z, ct = dz / Math.max(.001, Math.hypot(dx, dz));
+      const el = Math.atan2(cam.position.y - 4, Math.hypot(dx, dz)), ef = 1 - Math.min(1, Math.max(0, (el - .45) / .3));
+      U.uFront.value = Math.min(1, Math.max(0, (ct - .62) / .26)) * ef; frontParts.forEach(m => { m.material.opacity = 1 - U.uFront.value; m.visible = U.uFront.value < .99; }); }
     if (k >= 1) { // arrived: breathe, sway with the pointer
-      cam.position.x += Math.sin(clock * .25) * .12 + mx * 1.1; cam.position.y += Math.sin(clock * .33) * .06 - my * .5;
-      look.x += mx * .4;
+      cam.position.x += Math.sin(clock * .25) * .06 + mx * .35; cam.position.y += Math.sin(clock * .33) * .03 - my * .15;
+      look.x += mx * .12;
     }
     cam.lookAt(look);
     const o = ease(Math.min(1, Math.max(0, (s - FLY + .3) / OPEN))); U.uOpen.value = o;
-    leftLeaf.rotation.y = -o * 1.85; rightLeaf.rotation.y = o * 1.85;
+    leftLeaf.rotation.y = o * 1.75; rightLeaf.rotation.y = -o * 1.75; // swing inwards
     doorGlow.material.opacity = o * .07 * (.92 + .08 * Math.sin(clock * 6)); spill.material.opacity = o * (.35 + D.night * .3);
     lamps.forEach((l, i) => { l.material.opacity = (.35 + D.night * .55 + D.gold * .2) * (.85 + .15 * Math.sin(clock * 5 + i * 2)); });
     if (o > .35 && !document.documentElement.classList.contains('arrived')) { document.documentElement.classList.add('arrived'); replay.hidden = rm; }
