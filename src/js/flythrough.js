@@ -196,7 +196,7 @@
   const replay = document.createElement('button'); replay.className = 'replay'; replay.textContent = 'Replay the flight';
  replay.hidden = true;
   replay.onclick = () => { t0 = performance.now(); document.documentElement.classList.remove('arrived'); replay.hidden = true; autoEnter = false; entered = false; enterAmt = 0; };
-  cv.parentElement.appendChild(replay);
+  // no replay button: the flight plays once
   function begin() { began = true; t0 = performance.now() - (rm ? (FLY + OPEN) * 1000 : 0); document.documentElement.classList.add('fly-ready'); loop(); }
   new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) loop(); }).observe(cv);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loop(); });
@@ -230,7 +230,7 @@
     leftLeaf.rotation.y = o * 1.75; rightLeaf.rotation.y = -o * 1.75; // swing inwards
     doorGlow.material.opacity = o * .07 * (.92 + .08 * Math.sin(clock * 6)); spill.material.opacity = o * (.35 + D.night * .3);
     lamps.forEach((l, i) => { l.material.opacity = (.35 + D.night * .55 + D.gold * .2) * (.85 + .15 * Math.sin(clock * 5 + i * 2)); });
-    if (o > .35 && !document.documentElement.classList.contains('arrived')) { document.documentElement.classList.add('arrived'); replay.hidden = rm; }
+    if (o > .35 && !document.documentElement.classList.contains('arrived')) { document.documentElement.classList.add('arrived'); }
     clouds.forEach(c => { c.position.x += c.userData.v * dt * (c.userData.low ? 1.4 : .5); if (c.position.x > 70) c.position.x = -70; c.material.opacity = c.userData.low ? .75 * Math.min(1, Math.max(0, (cam.position.y - 20) / 8)) : .45; });
     gulls.forEach(g => { const u = g.userData, x = ((clock * u.sp + u.ph) % 30) - 15; g.position.set(x, u.y + Math.sin(clock * .7 + u.ph) * .4, u.z); g.scale.y = u.h * (.55 + .45 * Math.abs(Math.sin(clock * 4 + u.ph))); });
     veil.style.opacity = Math.min(1, Math.max(0, (cam.position.y - 27) / 8)).toFixed(3); veil.style.setProperty('--cx', (clock * 18 % 400) + 'px');
