@@ -27,7 +27,7 @@
     const e = Math.sin(Math.PI * (h - (noon - len / 2)) / len);
     return { night: e < -.05 ? 1 : e < .12 ? (.12 - e) / .17 : 0, gold: Math.max(0, 1 - Math.abs(e) / .45) };
   }
-  const D = daylight();
+  const D = { night: 0, gold: 0 }; // the opening always matches the photo's real daylight (daylight() kept for reference)
   const C = h => new T.Color(h);
   const skyTop = C('#2c5c8c').lerp(C('#33305a'), D.gold * .8).lerp(C('#070b1c'), D.night);
   const skyHor = C('#b9cfdc').lerp(C('#f19a5c'), D.gold).lerp(C('#1e2542'), D.night);
@@ -40,9 +40,9 @@
     fragmentShader: 'uniform vec3 top,hor;uniform float night;varying vec3 v;float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,45.1)))*43758.5);}void main(){vec3 c=mix(hor,top,pow(max(v.y,0.),.6));vec3 q=floor(v*300.);c+=vec3(step(.997,h(q)))*night*smoothstep(.05,.4,v.y);gl_FragColor=vec4(c,1.);}' })));
 
   /* textures */
-  const L = new T.TextureLoader(); let pending = 4;
+  const L = new T.TextureLoader(); let pending = 3;
   const tex = (src, color) => { const t = L.load(src, () => { if (--pending === 0) begin(); }, undefined, () => { if (--pending === 0) begin(); }); if (color) t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; };
-  const tFacade = tex('img/exterior.jpg', true), tDepth = tex('img/exterior-depth.png'), tFx = tex('img/exterior-fx.png'), tIn = tex('img/window-table.jpg', true);
+  const tFacade = tex('img/exterior.jpg', true), tDepth = tex('img/exterior-depth.png'), tFx = tex('img/exterior-fx.png');
 
   /* the cottage, in relief */
   const U = { map: { value: tFacade }, dep: { value: tDepth }, fx: { value: tFx }, uT: { value: 0 }, uOpen: { value: 0 }, uNight: { value: D.night }, uGold: { value: D.gold }, uGust: { value: 0 }, uFront: { value: 1 } };
@@ -56,10 +56,9 @@
         uv+=vec2(sin(uT*1.5+uv.y*14.)*.0035+sin(uT*3.1+uv.x*30.)*.001,sin(uT*1.2+uv.x*12.)*.0015)*m.g*lift*(1.+uGust*3.);
         float d=texture2D(dep,uv).r;if(d<.06)discard;
         vec3 c=texture2D(map,uv).rgb;
-        c*=mix(vec3(1.),vec3(1.08,.95,.8),uGold*.6);c*=mix(vec3(1.),vec3(.34,.38,.55),uNight);
+        
         float fl=.85+.15*sin(uT*7.+h(floor(uv*40.))*30.)*sin(uT*2.3+h(floor(uv*20.))*9.);
-        float lit=m.r*(.08+uNight*.85+uGold*.2)*fl;
-        c=mix(c,c*vec3(3.2,2.1,1.1)+vec3(.16,.08,.02),clamp(lit,0.,1.));
+        
         if(vUv.x<.16||vUv.x>.975||vUv.y<.035)discard;
         float a=smoothstep(.16,.19,vUv.x)*smoothstep(.975,.95,vUv.x)*smoothstep(.1,.26,d)*uFront;
         gl_FragColor=vec4(c,a);}` }));
@@ -83,13 +82,14 @@
   }
   const um = (DOOR.u0 + DOOR.u1) / 2, leftLeaf = leaf(DOOR.u0, um, 1), rightLeaf = leaf(um, DOOR.u1, -1);
   /* inside the doorway: the dining room, lit warm */
-  const inside = new T.Mesh(new T.PlaneGeometry(dW * 1.9, dH * 1.35), new T.MeshBasicMaterial({ map: tIn, color: C('#ffd9a8') }));
+  const inside = new T.Mesh(new T.PlaneGeometry(dW * 1.9, dH * 1.35), new T.MeshBasicMaterial({ color: C('#0e0805'), fog: false }));
   inside.position.set(wx(um), wy(DOOR.v0) + dH * .62, -1.6); scene.add(inside);
+  inside.material.map = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 80, 2, 32, 80, 70); gr.addColorStop(0, '#4a2610'); gr.addColorStop(.6, '#1a0d06'); gr.addColorStop(1, '#0b0604'); g.fillStyle = gr; g.fillRect(0, 0, 64, 128); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; })(); inside.material.color = C('#ffffff');
   const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.4, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
   const glow = (col, s, x, y, z) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: soft, color: col, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.scale.set(s, s, 1); sp.position.set(x, y, z); scene.add(sp); return sp; };
-  const doorGlow = glow(0xffa860, dW * 3.2, wx(um), wy(DOOR.v0) + dH * .5, .3);
+  const doorGlow = glow(0xffa860, dW * 4.2, wx(um), wy(DOOR.v0) + dH * .55, -.4);
   const spill = new T.Mesh(new T.PlaneGeometry(dW * 2.6, 3.2), new T.MeshBasicMaterial({ map: soft, color: 0xffa860, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 }));
-  spill.rotation.x = -Math.PI / 2; spill.position.set(wx(um), .02, 1.5); scene.add(spill);
+  spill.rotation.x = -Math.PI / 2; spill.position.set(wx(um), .02, 1.5);
   const lamps = [[.66, .30], [.803, .30]].map(([u, v]) => glow(0xffc27a, .9, wx(u), wy(v), .25));
 
   /* ---- the cottage in 3D, so the drone can fly all the way round ---- */
@@ -125,8 +125,6 @@
   const chimneys = [[1.36, 9.6], [-4.35, 9.4]].map(([x, top]) => box(.95, top - B.ridge + .6, 1, x, (top + B.ridge - .6) / 2, zc, shade('#d9d2c6', .85)));
   // pavement, road, neighbours, lamp posts
   const flat = (w, d, x, z, y, col) => { const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ color: col })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); scene.add(m); return m; };
-  flat(70, 3.4, 0, 1.6, .015, shade('#8b8682', .9));
-  flat(70, .25, 0, 3.35, .02, shade('#cfc8bd', .8));
   [[-30, 12, 5.8, '#ebe2d0'], [31, 13, 6.4, '#f1ece3'], [-46, 11, 5.2, '#d9cbb3'], [47, 12, 5.6, '#e4dccd']].forEach(([x, w, h, c]) => { const m = box(w, h, 7, x, h / 2, -4.2, shade(c, .78)); house.remove(m); scene.add(m);
     const r = new T.Mesh(new T.CylinderGeometry(.01, w * .74, 7.4, 4, 1), new T.MeshBasicMaterial({ map: slateTex, color: shade('#ffffff', .7) })); r.rotation.y = Math.PI / 4; r.scale.set(1, .22, .62); r.position.set(x, h + .8, -4.2); scene.add(r); });
   const post = x => { const m = new T.Mesh(new T.CylinderGeometry(.07, .09, 4.2, 8), new T.MeshBasicMaterial({ color: shade('#1a1816', 1) })); m.position.set(x, 2.1, 3); scene.add(m); return m; };
@@ -146,7 +144,7 @@
   // a Christmas wreath on the door until Boxing Day
   const mo = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', month: 'numeric' }).format(new Date()), dd = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric' }).format(new Date());
   if (mo === 12 && dd <= 26 || mo === 11 && dd >= 20) {
-    const wr = new T.Group(); wr.add(new T.Mesh(new T.TorusGeometry(.26, .09, 10, 28), new T.MeshBasicMaterial({ color: shade('#1f5130', 1.1) })));
+    const wr = new T.Group(); wr.add(new T.Mesh(new T.TorusGeometry(.26, .09, 10, 28), new T.MeshBasicMaterial({ color: C('#0c2a16') })));
     for (let i = 0; i < 8; i++) { const b = new T.Mesh(new T.SphereGeometry(.035, 6, 4), new T.MeshBasicMaterial({ color: 0xc0392b })); const a = i / 8 * Math.PI * 2; b.position.set(Math.cos(a) * .27, Math.sin(a) * .27, .07); wr.add(b); }
     const bow = new T.Mesh(new T.SphereGeometry(.08, 8, 6), new T.MeshBasicMaterial({ color: 0xa8231a })); bow.scale.set(1.6, .8, .6); bow.position.set(0, -.27, .08); wr.add(bow);
     wr.position.set(-dW / 4, dH * .22, .05); rightLeaf.children[0].add(wr); wr.position.set(0, dH * .22, .05);
@@ -181,7 +179,7 @@
   function endPose() {
     const a = cam.aspect, tv = Math.tan(T.MathUtils.degToRad(cam.fov / 2));
     const zW = (W * .48) / (tv * a), zH = (H * .53) / tv, z = a >= 1 ? Math.min(zW, zH) : zH * .95;
-    if (a < 1) return { pos: new T.Vector3(wx(um) * .92, 2.3, zH * .95), look: new T.Vector3(wx(um) * .92, -.7, 0) };
+    if (a < 1) return { pos: new T.Vector3(wx(um) * .85, 3.4, zH * (a < .8 ? .95 : 1.05)), look: new T.Vector3(wx(um) * .85, a < .8 ? -.2 : 1.1, 0) };
     return { pos: new T.Vector3(.4, H * .47, z), look: new T.Vector3(.4, H * .45, 0) };
   }
   const P = [new T.Vector3(-7, 34, 30), new T.Vector3(8, 22, 34), new T.Vector3(5, 9, 24)];
@@ -228,7 +226,7 @@
     cam.lookAt(look);
     const o = ease(Math.min(1, Math.max(0, (s - FLY + .3) / OPEN))); U.uOpen.value = o;
     leftLeaf.rotation.y = -o * 1.85; rightLeaf.rotation.y = o * 1.85;
-    doorGlow.material.opacity = o * (.55 + D.night * .35) * (.92 + .08 * Math.sin(clock * 6)); spill.material.opacity = o * (.35 + D.night * .3);
+    doorGlow.material.opacity = o * .07 * (.92 + .08 * Math.sin(clock * 6)); spill.material.opacity = o * (.35 + D.night * .3);
     lamps.forEach((l, i) => { l.material.opacity = (.35 + D.night * .55 + D.gold * .2) * (.85 + .15 * Math.sin(clock * 5 + i * 2)); });
     if (o > .35 && !document.documentElement.classList.contains('arrived')) { document.documentElement.classList.add('arrived'); replay.hidden = rm; }
     clouds.forEach(c => { c.position.x += c.userData.v * dt * (c.userData.low ? 1.4 : .5); if (c.position.x > 70) c.position.x = -70; c.material.opacity = c.userData.low ? .75 * Math.min(1, Math.max(0, (cam.position.y - 17) / 5)) : .45; });
