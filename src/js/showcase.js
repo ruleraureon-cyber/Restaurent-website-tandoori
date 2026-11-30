@@ -26,7 +26,7 @@
 
   function flatFallback() {
     box.classList.add('sc-flat');
-    box.querySelector('.sc-flatlist').innerHTML = list.map((d, k) => `<button data-k="${k}"><img src="img/cut/${esc(d.cut)}.webp" alt="${esc(d.name)}" loading="lazy"></button>`).join('');
+    box.querySelector('.sc-flatlist').innerHTML = list.map((d, k) => `<button data-k="${k}"><img src="${d.item && d.item.img ? `img/dish/${esc(d.item.img)}-480.jpg` : `img/cut/${esc(d.cut)}.webp`}" alt="${esc(d.name)}" loading="lazy"></button>`).join('');
     box.querySelector('.sc-flatlist').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { cur = +b.dataset.k; caption(); } };
     caption();
   }
@@ -45,12 +45,20 @@
     const ring = new T.Group(); scene.add(ring);
     const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
     const smokeTex = [1, 2, 3].map(i => { const t = loader.load(`img/fx/smoke${i}.png`); t.encoding = T.sRGBEncoding; return t; });
+    // each dish is a photograph with softly rounded, feathered edges, like a print held up to the light
+    const pool = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+      g.filter = 'blur(5px)'; g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(10, 10, 236, 236, 26) : g.rect(10, 10, 236, 236); g.fill(); return new T.CanvasTexture(c); })();
     const nodes = list.map((d, k) => {
       const g = new T.Group(), a = k / N * Math.PI * 2;
       g.position.set(Math.sin(a) * RAD, 0, Math.cos(a) * RAD); g.rotation.y = a;
-      const mat = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0xffffff });
+      // light falls off into shadow before it fades out, so white tablecloths never glow at the edges
+      const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: null }, pool: { value: pool }, tint: { value: new T.Color(1, 1, 1) }, opacity: { value: 1 } },
+        vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader: 'uniform sampler2D map,pool;uniform vec3 tint;uniform float opacity;varying vec2 vUv;void main(){vec4 t=texture2D(map,vUv);float p=texture2D(pool,vUv).r;vec2 q=(vUv-.5)*vec2(1.,1.1);float vg=smoothstep(.66,.12,length(q));vec3 c=t.rgb*tint*mix(.2,1.06,vg*vg*(3.-2.*vg));c=c*vec3(1.07,1.,.9)+vec3(.035,.016,0.)*(1.-vg);gl_FragColor=linearToOutputTexel(vec4(c,p*opacity));}' });
+      Object.defineProperty(mat, 'map', { get: () => mat.uniforms.map.value, set: v => { mat.uniforms.map.value = v; } });
+      Object.defineProperty(mat, 'color', { get: () => mat.uniforms.tint.value });
       const plane = new T.Mesh(new T.PlaneGeometry(2.05, 2.05), mat); plane.position.y = .25; g.add(plane);
-      loader.load(`img/cut/${d.cut}.webp`, tex => { tex.encoding = T.sRGBEncoding; tex.anisotropy = 8; mat.map = tex; mat.needsUpdate = true; const ar = tex.image.width / tex.image.height; plane.scale.set(ar >= 1 ? 1 : ar, ar >= 1 ? 1 / ar : 1, 1); });
+      loader.load(d.item && d.item.img ? `img/dish/${d.item.img}-1200.jpg` : `img/cut/${d.cut}.webp`, tex => { tex.encoding = T.sRGBEncoding; tex.anisotropy = 8; mat.map = tex; mat.needsUpdate = true; const ar = tex.image.width / tex.image.height; plane.scale.set(ar >= 1 ? 1 : ar, ar >= 1 ? 1 / ar : 1, 1); });
       const sh = new T.Mesh(new T.PlaneGeometry(2.6, 1), new T.MeshBasicMaterial({ map: soft, color: 0x000000, transparent: true, opacity: .75, depthWrite: false }));
       sh.rotation.x = -Math.PI / 2; sh.position.y = -.62; g.add(sh);
       const glow = new T.Mesh(new T.PlaneGeometry(4, 4), new T.MeshBasicMaterial({ map: soft, color: 0x7a3f1c, transparent: true, opacity: 0, depthWrite: false }));
@@ -98,6 +106,7 @@
       tilt.x += (tt.x - tilt.x) * Math.min(1, dt * 4); tilt.y += (tt.y - tilt.y) * Math.min(1, dt * 4);
       const e = 1 - Math.pow(1 - intro, 3);
       cam.position.set(tilt.x * -.6, 1.15 + (1 - e) * 2.2 - tilt.y * .3, RAD + 5.2 + (1 - e) * 4); cam.lookAt(0, .15, RAD - .4);
+      const cp = new T.Vector3(); nodes[cur].g.getWorldPosition(cp); cp.project(cam); const cxS = (cp.x + 1) / 2 * tagLayer.clientWidth;
       nodes.forEach((n, k) => {
         const wp = new T.Vector3(); n.g.getWorldPosition(wp);
         const front = Math.max(0, (wp.z - (-RAD)) / (2 * RAD)); const f = Math.pow(front, 3);
@@ -106,11 +115,11 @@
         n.plane.position.y = .25 + bob + f * .1;
         n.plane.rotation.x = -.18 + (k === cur ? tilt.y * .35 : 0); n.plane.rotation.y = k === cur ? tilt.x * .45 : 0;
         const s = .55 + f * .55; n.plane.scale.multiplyScalar(1); n.g.scale.setScalar(s);
-        const c = .25 + f * .75; n.mat.color.setRGB(c, c * .96, c * .9); n.mat.opacity = .35 + f * .65;
+        const c = .25 + f * .75; n.mat.color.setRGB(c, c * .96, c * .9); n.mat.uniforms.opacity.value = .35 + f * .65;
         n.sh.material.opacity = .25 + f * .5; n.sh.scale.set(1 - bob * 1.5, 1, 1);
         n.glow.material.opacity = k === cur ? .18 + Math.sin(t * 1.7) * .04 : 0;
         { pv.set(0, -.72, 0); n.g.localToWorld(pv); pv.project(cam); const W = tagLayer.clientWidth, H = tagLayer.clientHeight, tg = tags[k];
-          const x = (pv.x + 1) / 2 * W, y = (1 - pv.y) / 2 * H, sc = .62 + f * .45, edge = Math.min(1, Math.max(0, Math.min(x - 70, W - 70 - x) / 60)), op = Math.max(0, (front - .28) / .72) * e * edge;
+          const x = (pv.x + 1) / 2 * W, y = (1 - pv.y) / 2 * H, sc = .55 + f * .52, edge = Math.min(1, Math.max(0, Math.min(x - 70, W - 70 - x) / 60)), clear = k === cur ? 1 : Math.min(1, Math.max(0, (Math.abs(x - cxS) - W * .17) / (W * .06))), op = Math.min(1, .35 + front) * e * edge * clear;
           tg.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,0) scale(${sc.toFixed(3)})`; tg.style.opacity = op.toFixed(3); tg.style.zIndex = Math.round(front * 100);
           tg.style.pointerEvents = op > .25 ? 'auto' : 'none'; tg.tabIndex = op > .25 ? 0 : -1; if ((k === cur) !== tg.classList.contains('on')) tg.classList.toggle('on', k === cur); }
         n.steam.forEach(sp => { const u = sp.userData; u.t = (u.t + dt * u.sp * .55 * (rm ? 0 : 1)) % 1; const q = u.t; sp.position.set(u.x * (1 - q * .4) + Math.sin(t + u.x * 9) * .15 * q, .5 + q * 1.8, .1); const z = .35 + q * .9; sp.scale.set(z * .6, z * 1.5, 1); sp.material.rotation = Math.sin(t * .5 + u.x * 7) * .25; sp.material.opacity = Math.sin(q * Math.PI) * .32 * f; });

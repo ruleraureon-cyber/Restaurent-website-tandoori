@@ -303,9 +303,9 @@ pre.ticket{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;backg
 .cine{position:relative;display:block;overflow:hidden;aspect-ratio:3/2;background:#1b130e;isolation:isolate}
 .cine img{width:100%;height:100%;object-fit:cover;transform:scale(1.06);will-change:transform}
 .cine::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(10,6,4,.55));pointer-events:none}
-.cine.inview img{animation:dishdrift 17s ease-in-out infinite alternate}
-.dc:nth-child(3n+2) .cine.inview img{animation-duration:21s;animation-direction:alternate-reverse}
-.dc:nth-child(3n) .cine.inview img{animation-duration:19s;animation-delay:-6s}
+.cine.inview img,.cine.inview .dof{animation:dishdrift 17s ease-in-out infinite alternate}
+.dc:nth-child(3n+2) .cine.inview img,.dc:nth-child(3n+2) .cine.inview .dof{animation-duration:21s;animation-direction:alternate-reverse}
+.dc:nth-child(3n) .cine.inview img,.dc:nth-child(3n) .cine.inview .dof{animation-duration:19s;animation-delay:-6s}
 @keyframes dishdrift{0%{transform:scale(1.04) translate3d(-.6%,.4%,0)}100%{transform:scale(1.1) translate3d(.6%,-.5%,0)}}
 .steam{position:absolute;inset:0;pointer-events:none;z-index:1}
 .steam b{position:absolute;bottom:-25%;left:30%;width:42%;height:75%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,246,232,.32),rgba(255,246,232,.12) 55%,transparent);opacity:0}
@@ -321,7 +321,7 @@ pre.ticket{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;backg
 @keyframes glint{0%,62%{transform:translate3d(-110%,0,0)}100%{transform:translate3d(110%,0,0)}}
 .noimg{display:grid;place-items:center;height:100%;padding:16px;text-align:center;font:italic 500 1.3rem 'Cormorant Garamond',serif;color:var(--gold);background:radial-gradient(circle at 50% 40%,#3a2214,#17110d 75%)}
 .sheet .cine.big{margin:-24px -24px 20px;width:calc(100% + 48px);aspect-ratio:4/3}
-.sheet .cine.big.inview img{animation-duration:24s}
+.sheet .cine.big.inview img,.sheet .cine.big.inview .dof{animation-duration:24s}
 .sheet .cine.big .steam b{width:50%}
 @media(max-width:560px){
   .dgrid{grid-template-columns:1fr;gap:10px}
@@ -334,7 +334,7 @@ pre.ticket{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;backg
 }
 .dish.dc{align-items:stretch}
 .dc.v1 .cine{transform:scaleX(-1)}
-.dc.v2 .cine.inview img{animation-name:dishdrift2}
+.dc.v2 .cine.inview img,.dc.v2 .cine.inview .dof{animation-name:dishdrift2}
 .dc.v3 .cine{transform:scaleX(-1)}
 @keyframes dishdrift2{0%{transform:scale(1.1) translate3d(.6%,.4%,0)}100%{transform:scale(1.04) translate3d(-.5%,-.4%,0)}}
 
@@ -757,3 +757,21 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(194,122,68,.2)
 .sea-on .foot{background:rgba(22,13,14,.82)!important}
 .dish.dc{background:rgba(26,16,14,.66)!important}
 .sea-on .final.has-sea::after{background:linear-gradient(180deg,rgba(28,16,20,.4) 0%,transparent 22%,transparent 70%,rgba(22,12,14,.5) 100%),radial-gradient(70% 45% at 50% 42%,rgba(20,10,10,.32),transparent 70%)}
+
+/* DISHES SHOT LIKE A FOOD PHOTOGRAPHER WOULD */
+.cine img{filter:contrast(1.08) saturate(1.16) brightness(.95) sepia(.06)}
+.cine .dof{position:absolute;inset:0;z-index:0;background:center/cover no-repeat;transform:scale(1.06);filter:blur(6px) brightness(.82) saturate(1.15);
+  -webkit-mask-image:radial-gradient(ellipse 60% 56% at 50% 50%,transparent 42%,#000 86%);mask-image:radial-gradient(ellipse 60% 56% at 50% 50%,transparent 42%,#000 86%);pointer-events:none}
+.cine::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:soft-light;
+  background:radial-gradient(90% 80% at 26% 16%,rgba(255,196,128,.62),transparent 62%),linear-gradient(180deg,rgba(255,168,104,.14),rgba(58,24,30,.42))}
+.cine::after{z-index:2;background:radial-gradient(105% 88% at 50% 44%,transparent 38%,rgba(14,7,6,.74)),linear-gradient(180deg,transparent 72%,rgba(26,16,14,.92))!important}
+.cine .bokeh{position:absolute;inset:0;z-index:2;pointer-events:none;mix-blend-mode:screen;filter:blur(2.2px);opacity:.55;
+  background:radial-gradient(circle at 10% 16%,rgba(255,205,145,.42) 0 2.4%,transparent 2.9%),radial-gradient(circle at 87% 11%,rgba(255,222,172,.34) 0 3.2%,transparent 3.8%),radial-gradient(circle at 93% 31%,rgba(255,182,118,.28) 0 1.9%,transparent 2.4%),radial-gradient(circle at 5% 42%,rgba(255,212,160,.26) 0 3%,transparent 3.6%),radial-gradient(circle at 70% 6%,rgba(255,236,200,.22) 0 1.5%,transparent 1.9%)}
+.cine.inview .bokeh{animation:bokeh 13s ease-in-out infinite alternate}
+.dc:nth-child(2n) .cine .bokeh{transform:scaleX(-1)}
+@keyframes bokeh{0%{transform:translate3d(0,0,0);opacity:.55}100%{transform:translate3d(1.6%,-1.8%,0) scale(1.05);opacity:.28}}
+.cine .steam{z-index:3}.cine .glint{z-index:3}
+.dish.dc .cine,.fcard .cine{border-radius:10px 10px 0 0}
+.dish.dc,.fcard{border-radius:12px;overflow:hidden}
+.dc .dn,.fcard h3{letter-spacing:.01em}
+@media(prefers-reduced-motion:reduce){.cine .bokeh{animation:none}}
