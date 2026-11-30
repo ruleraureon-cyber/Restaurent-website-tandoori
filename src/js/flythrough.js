@@ -43,8 +43,9 @@
 
   /* textures */
   const L = new T.TextureLoader(); let pending = 4;
-  const tex = (src, color) => { const t = L.load(src, () => { if (--pending === 0) begin(); }, undefined, () => { if (--pending === 0) begin(); }); if (color) t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; };
-  const tFacade = tex(small ? 'img/exterior.jpg' : 'img/exterior-hd.jpg', true), tDepth = tex('img/exterior-depth.png'), tFx = tex('img/exterior-fx.png'), tMatte = tex('img/exterior-matte.png');
+  const tex = (src, color) => { const t = L.load(src, () => { if (--pending === 0) begin(); }, undefined, () => { if (--pending === 0) begin(); }); if (color) t.encoding = T.sRGBEncoding; t.anisotropy = 16; return t; };
+  const HD = !(small || ICT.lite); // 3200x1800 on large screens, 1600x900 on phones and tablets
+  const tFacade = tex(HD ? 'img/exterior-hd.jpg' : 'img/exterior.jpg', true), tDepth = tex('img/exterior-depth.png'), tFx = tex('img/exterior-fx.png'), tMatte = tex('img/exterior-matte.png');
 
   /* the cottage, in relief */
   const U = { map: { value: tFacade }, dep: { value: tDepth }, fx: { value: tFx }, uT: { value: 0 }, uOpen: { value: 0 }, uNight: { value: D.night }, uGold: { value: D.gold }, uGust: { value: 0 }, uFront: { value: 1 }, matte: { value: tMatte }, haze: { value: C('#d3dcdd') } };
@@ -59,7 +60,7 @@
         uv+=vec2(sin(uT*1.5+uv.y*14.)*.0035+sin(uT*3.1+uv.x*30.)*.001,sin(uT*1.2+uv.x*12.)*.0015)*m.g*lift*(1.+uGust*3.);
         float d=texture2D(dep,uv).r;float mt=texture2D(matte,vUv).r;if(mt<.004)discard;
         vec3 c=texture2D(map,uv).rgb;
-        { vec2 e=vec2(1./${small ? 1466 : 2560}.,0.);vec3 bl=(texture2D(map,uv+e.xy).rgb+texture2D(map,uv-e.xy).rgb+texture2D(map,uv+e.yx*1.62).rgb+texture2D(map,uv-e.yx*1.62).rgb)*.25;c=max(c+(c-bl)*.55,0.); } // a light unsharp mask
+        { vec2 e=vec2(1./${HD ? 3200 : 1600}.,0.);vec3 bl=(texture2D(map,uv+e.xy).rgb+texture2D(map,uv-e.xy).rgb+texture2D(map,uv+e.yx*1.778).rgb+texture2D(map,uv-e.yx*1.778).rgb)*.25;c=max(c+(c-bl)*.55,0.); } // a light unsharp mask
         
         float fl=.85+.15*sin(uT*7.+h(floor(uv*40.))*30.)*sin(uT*2.3+h(floor(uv*20.))*9.);
         
