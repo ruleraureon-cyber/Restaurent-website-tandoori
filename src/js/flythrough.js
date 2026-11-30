@@ -350,7 +350,7 @@
     (function step(now) { if (id !== glideId) return; const k = Math.min(1, (now - t1) / ms); scrollTo({ top: from + (y - from) * easeIO(k), behavior: 'instant' }); if (k < 1) requestAnimationFrame(step); })(t1);
   }
   function replayFlight() {
-    t0 = replayAt = performance.now(); entered = false; scrolled = false; autoEnter = !rm && SHOT < 0;
+    t0 = replayAt = performance.now(); entered = false; scrolled = false; snapCam = true; autoEnter = !rm && SHOT < 0;
     document.documentElement.classList.remove('arrived');
     cv.style.transition = 'none'; cv.style.opacity = '0'; void cv.offsetWidth; // fade the new take in
     requestAnimationFrame(() => { cv.style.transition = 'opacity 1s ease'; cv.style.opacity = ''; });
@@ -365,7 +365,8 @@
   ['wheel', 'touchmove', 'keydown'].forEach(ev => addEventListener(ev, () => { if (replayAt && !entered && performance.now() - replayAt > 1200) autoEnter = false; }, { passive: true }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loop(); });
   function loop() { if (running || !began || document.hidden) return; running = true; last = performance.now(); requestAnimationFrame(tick); }
-  const look = new T.Vector3(), start = new T.Vector3(0, 1, 6);
+  const look = new T.Vector3(), start = new T.Vector3(0, 1, 6), camF = new T.Vector3(), lookF = new T.Vector3(); let snapCam = true, smx = 0, smy = 0;
+  ICT.heroCam = cam; // read-only handle, used for smoothness checks
   function tick(now) {
     const dt = Math.min((now - last) / 1000, .05); last = now; clock += rm ? 0 : dt; U.uT.value = clock;
     const s = SHOT >= 0 ? SHOT : (now - t0) / 1000, k = ease(Math.min(1, s / FLY)), E = endPose();
@@ -377,9 +378,11 @@
     { const dx = cam.position.x - CEN.x, dz = cam.position.z - CEN.z, ct = dz / Math.max(.001, Math.hypot(dx, dz));
       const el = Math.atan2(cam.position.y - 4, Math.hypot(dx, dz)), ef = 1 - Math.min(1, Math.max(0, (el - .45) / .3));
       U.uFront.value = Math.min(1, Math.max(0, (ct - .62) / .26)) * ef; frontParts.forEach(m => { m.material.opacity = 1 - U.uFront.value; m.visible = U.uFront.value < .99; }); }
-    if (k >= 1) { // arrived: breathe, sway with the pointer
-      cam.position.x += Math.sin(clock * .25) * .06 + mx * .35; cam.position.y += Math.sin(clock * .33) * .03 - my * .15;
-      look.x += mx * .12;
+    smx += (mx - smx) * (1 - Math.exp(-dt * 2.5)); smy += (my - smy) * (1 - Math.exp(-dt * 2.5)); // the pointer is followed gently, never twitchily
+    if (k >= 1) { // arrived: breathe and drift with the pointer, fading to perfectly still as the doors open
+      const calm = 1 - ease(Math.min(1, Math.max(0, (s - FLY) / (OPEN * .6))));
+      cam.position.x += (Math.sin(clock * .25) * .06 + smx * .35) * calm; cam.position.y += (Math.sin(clock * .33) * .03 - smy * .15) * calm;
+      look.x += smx * .12 * calm;
     }
     // once the doors are open: walk through the doorway and carry on down the page
     const o = ease(Math.min(1, Math.max(0, (s - FLY + .3) / OPEN))); U.uOpen.value = o;
@@ -387,7 +390,9 @@
       if (zin > 0) { const dc = new T.Vector3(wx(um), wy(DOOR.v0) + dH * .5, 0); cam.position.lerp(new T.Vector3(dc.x, dc.y + .25, 1.2), zin * .62); look.lerp(dc, zin * .7); } }
     if (o >= .82 && autoEnter && !entered && scrollY < 40) { entered = true; enterAt = now; }
     if (entered && !scrolled) { scrolled = true; const next = document.getElementById('cuisine'); if (next) glideTo(next.getBoundingClientRect().top + scrollY - 64, 1000); }
-    cam.lookAt(look);
+    if (snapCam) { camF.copy(cam.position); lookF.copy(look); snapCam = false; }
+    else { const g = 1 - Math.exp(-dt * 9); camF.lerp(cam.position, g); lookF.lerp(look, g); }
+    cam.position.copy(camF); cam.lookAt(lookF);
     inside.visible = o > .005;
     leftLeaf.rotation.y = o * 1.75; rightLeaf.rotation.y = -o * 1.75; // swing inwards
     doorGlow.material.opacity = o * .03; spill.material.opacity = 0;
