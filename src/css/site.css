@@ -801,3 +801,20 @@ main a,.foot a,.vinfo,.foot,p,li{overflow-wrap:anywhere}
 @media(min-width:2200px){html{font-size:118%}}
 /* nothing decorative can ever make the page scroll sideways (clip keeps sticky sections working) */
 html,body{max-width:100%;overflow-x:clip}
+
+/* ALLERGIES: a callout that stands out from the sunset behind it */
+.allergy{position:relative;display:flex;align-items:flex-start;gap:18px;margin:28px 0 0;padding:20px 24px 20px 22px;max-width:760px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(34,17,20,.9),rgba(22,12,16,.86));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,171,115,.38);box-shadow:0 18px 44px -18px rgba(0,0,0,.75),0 0 0 1px rgba(255,126,107,.08) inset,0 0 34px -10px rgba(255,140,90,.45);overflow:hidden}
+.allergy::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#ffe0a3,#ffab73 55%,#ff7e6b)}
+.allergy::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,214,170,.09) 45%,transparent 60%);background-size:250% 100%;animation:allergysheen 6s ease-in-out infinite}
+.allergy-ic{flex:none;width:44px;height:44px;margin-top:2px;filter:drop-shadow(0 0 10px rgba(255,150,100,.45))}
+.allergy-h{margin:0 0 6px;font:italic 600 clamp(1.35rem,2.2vw,1.7rem)/1.15 'Cormorant Garamond',Georgia,serif;letter-spacing:.01em;
+  background:linear-gradient(90deg,#ffe0a3,#ffab73,#ff8d7a,#ffe0a3);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:allergyglow 7s linear infinite}
+.allergy-t{margin:0;color:#f6eadb;font-size:.98rem;line-height:1.6;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.allergy-t a{color:#ffc58f;font-weight:700;text-decoration:none;border-bottom:1px solid rgba(255,197,143,.5);white-space:nowrap}
+.allergy-t a:hover{color:#fff;border-bottom-color:#fff}
+@keyframes allergyglow{to{background-position:220% 0}}
+@keyframes allergysheen{0%,100%{background-position:120% 0}50%{background-position:-20% 0}}
+@media(max-width:560px){.allergy{gap:14px;padding:16px 16px 16px 18px}.allergy-ic{width:36px;height:36px}.allergy-t{font-size:.93rem}}
+@media(prefers-reduced-motion:reduce){.allergy::after,.allergy-h{animation:none}}
