@@ -15,8 +15,8 @@
   let R; try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' }); } catch (e) { return fail(); }
   R.outputEncoding = T.sRGBEncoding;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, .1, 2000);
-  const W = 16, H = W * 452 / 733; // the photo's proportions in world units
-  const DOOR = { u0: .679, u1: .779, v0: .08, v1: .318 };
+  const W = 16, H = W * 900 / 1600; // the photo's proportions in world units
+  const DOOR = { u0: .626, u1: .738, v0: .079, v1: .318 }, ABOARD = [.691, .158]; // the A-board's left edge and top, as photo fractions
   const wx = u => (u - .5) * W, wy = v => v * H;
 
   /* time of day in Shoreham (same rules as the sea) */
@@ -30,66 +30,31 @@
   }
   const D = { night: 0, gold: 0 }; // the opening always matches the photo's real daylight (daylight() kept for reference)
   const C = h => new T.Color(h).convertSRGBToLinear(); // colours are written in sRGB, the renderer works in linear
-  const skyTop = C('#5f8fbf');
-  const skyHor = C('#dfe6e6');
-  const SUN = new T.Vector3(-.78, .2, -.6).normalize();
-  scene.fog = new T.Fog(C('#d3dcdd'), 60, 420);
+  const skyTop = C('#46557c');
+  const skyHor = C('#f2b277');
+  const SUN = new T.Vector3(.62, .07, -.78).normalize(); // a low sunset over the sea, to the right
+  scene.fog = new T.Fog(C('#d9a582'), 60, 420);
 
   /* sky dome: a soft English-coast sky, brighter towards a low winter sun over the sea */
   scene.add(new T.Mesh(new T.SphereGeometry(900, 48, 24), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false,
     uniforms: { top: { value: skyTop }, hor: { value: skyHor }, sun: { value: SUN } },
     vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform vec3 top,hor,sun;varying vec3 v;void main(){float y=max(v.y,0.);vec3 c=mix(hor,top,pow(y,.55));float s=max(dot(v,sun),0.);c+=vec3(1.,.86,.66)*(pow(s,8.)*.35+pow(s,300.)*1.2);c=mix(c,hor*.97,smoothstep(.0,-.08,v.y));gl_FragColor=linearToOutputTexel(vec4(c,1.));}' })));
+    fragmentShader: 'uniform vec3 top,hor,sun;varying vec3 v;void main(){float y=max(v.y,0.);vec3 c=mix(hor,top,pow(y,.55));float s=max(dot(v,sun),0.);c+=vec3(1.,.72,.45)*(pow(s,6.)*.55+pow(s,300.)*1.4);c=mix(c,hor*.97,smoothstep(.0,-.08,v.y));gl_FragColor=linearToOutputTexel(vec4(c,1.));}' })));
 
   /* textures */
   const L = new T.TextureLoader(); let pending = 4;
   const tex = (src, color) => { const t = L.load(src, () => { if (--pending === 0) begin(); }, undefined, () => { if (--pending === 0) begin(); }); if (color) t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; };
   const tFacade = tex(small ? 'img/exterior.jpg' : 'img/exterior-hd.jpg', true), tDepth = tex('img/exterior-depth.png'), tFx = tex('img/exterior-fx.png'), tMatte = tex('img/exterior-matte.png');
 
-  /* the shop's signs, redrawn crisp from the photo (main board, the 1706 date plaque, the hanging sign) */
-  const SIGN = { main: [465.7 / 733, 587 / 733, 1 - 290 / 452, 1 - 263 / 452], date: [370.4 / 733, 390 / 733, 1 - 267.4 / 452, 1 - 257.8 / 452], hang: [393.8 / 733, 413 / 733, 1 - 221.7 / 452, 1 - 192.9 / 452] };
-  const signCv = document.createElement('canvas'); signCv.width = 2048; signCv.height = 1024;
-  const tSigns = new T.CanvasTexture(signCv); tSigns.encoding = T.sRGBEncoding; tSigns.anisotropy = 8;
-  function drawSigns() {
-    const g = signCv.getContext('2d'); g.clearRect(0, 0, 2048, 1024);
-    const BL = '"UnifrakturMaguntia", "Old English Text MT", serif', SER = '"Cormorant Garamond", Georgia, serif';
-    const board = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h);
-      for (let i = 0; i < w * h / 90; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .035})`; g.fillRect(x + Math.random() * w, y + Math.random() * h, 1 + Math.random() * 3, 1); }
-      const sh = g.createLinearGradient(0, y, 0, y + h); sh.addColorStop(0, 'rgba(255,255,255,.07)'); sh.addColorStop(.12, 'rgba(255,255,255,0)'); sh.addColorStop(.85, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = sh; g.fillRect(x, y, w, h); };
-    const fit = (txt, font, size, maxW) => { let z = size; do { g.font = font.replace('#', z + 'px'); z -= 2; } while (g.measureText(txt).width > maxW && z > 8); };
-    // main board: black, cream blackletter, the emblem triangles, and the line beneath
-    board(0, 0, 2048, 456, '#121110');
-    g.strokeStyle = 'rgba(235,228,214,.28)'; g.lineWidth = 6; g.strokeRect(14, 14, 2020, 428);
-    const tri = (cx) => { g.save(); g.translate(cx, 175); g.fillStyle = '#ece6da'; g.beginPath(); g.moveTo(0, -92); g.lineTo(84, 62); g.lineTo(-84, 62); g.closePath(); g.fill();
-      g.fillStyle = '#121110'; g.beginPath(); g.moveTo(0, -34); g.lineTo(38, 36); g.lineTo(-38, 36); g.closePath(); g.fill();
-      g.fillStyle = '#ece6da'; g.beginPath(); g.arc(0, 14, 12, 0, 7); g.fill(); g.restore(); };
-    tri(130); tri(1918);
-    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 6; g.shadowOffsetY = 3;
-    g.fillStyle = '#f1ece2'; fit('The Indian Cottage Tandoori', '# ' + BL, 260, 1600); g.fillText('The Indian Cottage Tandoori', 1024, 282);
-    g.fillStyle = '#e4ddcf'; fit('Fully Licensed Restaurant  \u00b7  74/76 High Street, Shoreham  \u00b7  01273 453379', '600 # ' + SER, 70, 1840);
-    g.fillText('Fully Licensed Restaurant  \u00b7  74/76 High Street, Shoreham  \u00b7  01273 453379', 1024, 398);
-    g.shadowColor = 'transparent';
-    // the 1706 date plaque
-    board(0, 480, 512, 251, '#141312'); g.strokeStyle = 'rgba(235,228,214,.3)'; g.lineWidth = 5; g.strokeRect(10, 490, 492, 231);
-    g.fillStyle = '#efe9de'; g.font = '700 190px ' + SER; g.fillText('1706', 256, 672);
-    // the hanging sign: a painted cream board with dark lettering
-    board(560, 480, 340, 510, '#e9e4da'); g.strokeStyle = '#2a2420'; g.lineWidth = 12; g.strokeRect(572, 492, 316, 486);
-    g.fillStyle = '#211c19'; g.font = '92px ' + BL; g.fillText('The', 730, 640); fit('Cottage', '# ' + BL, 96, 270); g.fillText('Cottage', 730, 778); fit('Restaurant', '# ' + BL, 90, 280); g.fillText('Restaurant', 730, 910);
-    tSigns.needsUpdate = true;
-  }
-  drawSigns();
-  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('120px "UnifrakturMaguntia"'), document.fonts.load('600 60px "Cormorant Garamond"')]).then(drawSigns, () => {});
-
   /* the cottage, in relief */
-  const U = { map: { value: tFacade }, dep: { value: tDepth }, fx: { value: tFx }, uT: { value: 0 }, uOpen: { value: 0 }, uNight: { value: D.night }, uGold: { value: D.gold }, uGust: { value: 0 }, uFront: { value: 1 }, matte: { value: tMatte }, signs: { value: tSigns }, haze: { value: C('#d3dcdd') } };
+  const U = { map: { value: tFacade }, dep: { value: tDepth }, fx: { value: tFx }, uT: { value: 0 }, uOpen: { value: 0 }, uNight: { value: D.night }, uGold: { value: D.gold }, uGust: { value: 0 }, uFront: { value: 1 }, matte: { value: tMatte }, haze: { value: C('#d3dcdd') } };
   const facade = new T.Mesh(new T.PlaneGeometry(W, H, small ? 160 : 260, small ? 100 : 160), new T.ShaderMaterial({ uniforms: U, transparent: true,
     vertexShader: `uniform sampler2D dep;varying vec2 vUv;varying vec3 vW;void main(){vUv=uv;vec3 p=position;float d=texture2D(dep,uv).r;p.z+=(d-.42)*1.5*smoothstep(.05,.3,d);vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `uniform sampler2D map,dep,fx,matte,signs;
-      vec4 sg(vec2 u,vec4 r,vec4 a){vec2 l=(u-r.xz)/(r.yw-r.xz);if(l.x<0.||l.x>1.||l.y<0.||l.y>1.)return vec4(0.);return texture2D(signs,vec2((a.x+l.x*a.z)/2048.,1.-(a.y+(1.-l.y)*a.w)/1024.));}uniform vec3 haze;uniform float uT,uOpen,uNight,uGold,uGust,uFront;varying vec2 vUv;varying vec3 vW;
+    fragmentShader: `uniform sampler2D map,dep,fx,matte;uniform vec3 haze;uniform float uT,uOpen,uNight,uGold,uGust,uFront;varying vec2 vUv;varying vec3 vW;
       float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(12.9,78.2)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(12.9,78.2)))*43758.5),e=fract(sin(dot(i+vec2(1,1),vec2(12.9,78.2)))*43758.5);return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
       void main(){vec2 uv=vUv;
-        if(uOpen>.02&&uv.x>${DOOR.u0}&&uv.x<${DOOR.u1}&&uv.y>${DOOR.v0}&&uv.y<${DOOR.v1})discard;
+        if(uOpen>.02&&uv.x>${DOOR.u0}&&uv.x<${DOOR.u1}&&uv.y>${DOOR.v0}&&uv.y<${DOOR.v1}&&!(uv.x>${ABOARD[0]}&&uv.y<${ABOARD[1]}))discard; // the A-board stays out on the pavement
         vec4 m=texture2D(fx,uv);float lift=.35+.65*smoothstep(.3,.7,uv.y);
         uv+=vec2(sin(uT*1.5+uv.y*14.)*.0035+sin(uT*3.1+uv.x*30.)*.001,sin(uT*1.2+uv.x*12.)*.0015)*m.g*lift*(1.+uGust*3.);
         float d=texture2D(dep,uv).r;float mt=texture2D(matte,vUv).r;if(mt<.004)discard;
@@ -98,13 +63,10 @@
         
         float fl=.85+.15*sin(uT*7.+h(floor(uv*40.))*30.)*sin(uT*2.3+h(floor(uv*20.))*9.);
         
-        { vec4 q=sg(vUv,vec4(${SIGN.main.join(',')}),vec4(0.,0.,2048.,456.));q+=sg(vUv,vec4(${SIGN.date.join(',')}),vec4(0.,480.,512.,251.));q+=sg(vUv,vec4(${SIGN.hang.join(',')}),vec4(560.,480.,340.,510.));c=mix(c,q.rgb,q.a); } // crisp signs
         if(vUv.y<.035)discard;
         // light it like the rest of the coast: low sun from the left, drifting cloud shadows, glints on the leaded glass
-        c*=vec3(1.01,1.,.985)*(.95+.09*smoothstep(.95,.1,vUv.x));
-        float cs=n2(vW.xy*.09+vec2(uT*.045,uT*.01))*.65+n2(vW.xy*.21-vec2(uT*.03,0.))*.35;c*=1.-.2*smoothstep(.48,.78,cs);
-        float glass=m.r*smoothstep(.12,.02,dot(c,vec3(.3,.59,.11)));float band=smoothstep(.022,0.,abs(fract(vUv.x*.55+vUv.y*.35-uT*.04)-.5));c+=glass*(vec3(.8,.85,.95)*band*.16+vec3(.35,.42,.5)*.025);
-        c=mix(c,haze,.03);
+        float fl2=.5+.5*sin(uT*5.3+h(floor(vUv*24.))*40.)*sin(uT*2.1+h(floor(vUv*12.))*20.);c*=1.+m.r*(.1*fl2-.03);c+=m.r*vec3(.06,.03,0.)*fl2;
+        c=mix(c,haze,.02);
         float a=mt*smoothstep(0.,.03,vUv.x)*smoothstep(1.,.985,vUv.x)*smoothstep(.035,.078,vUv.y)*uFront;
         gl_FragColor=linearToOutputTexel(vec4(c,a));}` }));
   facade.position.y = H / 2; scene.add(facade);
@@ -127,18 +89,18 @@
     g.fillStyle = '#e8e6e0'; for (let x = 0; x < w; x += 160) g.fillRect(x, h * .62, 90, 9); // the centre line
   });
   streetTex.repeat.set(10, 1); streetTex.wrapT = T.ClampToEdgeWrapping;
-  const ground = new T.Mesh(new T.PlaneGeometry(240, 18), new T.MeshBasicMaterial({ map: streetTex }));
+  const ground = new T.Mesh(new T.PlaneGeometry(240, 18), new T.MeshBasicMaterial({ map: streetTex, color: C('#d2b4a0') }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, 7.2); scene.add(ground); // the footway runs under the cottage's front
-  const far = new T.Mesh(new T.PlaneGeometry(240, 60), new T.MeshBasicMaterial({ map: roadTex, color: C('#8c877f') }));
+  const far = new T.Mesh(new T.PlaneGeometry(240, 60), new T.MeshBasicMaterial({ map: roadTex, color: C('#7a6a62') }));
   far.rotation.x = -Math.PI / 2; far.position.set(0, -.03, 48); scene.add(far);
   roadTex.repeat.set(60, 15);
   const promTex = canvasTexEarly(512, 256, (g, w, h) => { g.fillStyle = '#c9c1b4'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 9000; i++) { const v = 170 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v - 6},${v - 16},.4)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
     g.strokeStyle = 'rgba(120,112,100,.4)'; g.lineWidth = 1.5; for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } });
   promTex.wrapT = T.RepeatWrapping; promTex.repeat.set(40, 4);
-  const behind = new T.Mesh(new T.PlaneGeometry(240, 14.5), new T.MeshBasicMaterial({ map: promTex }));
+  const behind = new T.Mesh(new T.PlaneGeometry(240, 14.5), new T.MeshBasicMaterial({ map: promTex, color: C('#b0907e') }));
   behind.rotation.x = -Math.PI / 2; behind.position.set(0, -.03, -15);
-  const under = new T.Mesh(new T.PlaneGeometry(240, 6.2), new T.MeshBasicMaterial({ map: roadTex, color: C('#9a938b') })); // the footway carries on under the cottage
+  const under = new T.Mesh(new T.PlaneGeometry(240, 6.2), new T.MeshBasicMaterial({ map: roadTex, color: C('#7c6a60') })); // the footway carries on under the cottage
   under.rotation.x = -Math.PI / 2; under.position.set(0, -.025, -4.8); scene.add(under); scene.add(behind);
 
   /* the cottage sits on the street: a soft contact shadow along its foot */
@@ -152,28 +114,28 @@
     vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
     fragmentShader: `uniform float uT;varying vec3 w;float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(12.9,78.2)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(12.9,78.2)))*43758.5),e=fract(sin(dot(i+vec2(1,1),vec2(12.9,78.2)))*43758.5);return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);}
       void main(){float cs=n2(w.xz*.07+vec2(uT*.045,uT*.012))*.65+n2(w.xz*.17-vec2(uT*.03,0.))*.35;gl_FragColor=vec4(vec3(1.-.2*smoothstep(.48,.78,cs)),1.);}` }));
-  cloudShade.rotation.x = -Math.PI / 2; cloudShade.position.set(0, .03, -15); cloudShade.renderOrder = 2; scene.add(cloudShade);
+  cloudShade.rotation.x = -Math.PI / 2; cloudShade.position.set(0, .03, -15); cloudShade.renderOrder = 2; // kept for daytime looks; not shown at dusk
 
   /* ---- the seaside: shingle, beach huts, the sea, boats, a lighthouse and the Downs ---- */
   const coast = new T.Group(); scene.add(coast);
   const shingleTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#b9ab95'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 7000; i++) { const v = 140 + Math.random() * 90 | 0; g.fillStyle = `rgba(${v},${v - 10},${v - 26},.55)`; g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2.2, .8 + Math.random() * 1.4, Math.random() * 3, 0, 7); g.fill(); }
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(70, 8); t.encoding = T.sRGBEncoding; return t; })();
-  const shingle = new T.Mesh(new T.PlaneGeometry(400, 34, 1, 8), new T.MeshBasicMaterial({ map: shingleTex, color: C('#ffffff') }));
+  const shingle = new T.Mesh(new T.PlaneGeometry(400, 34, 1, 8), new T.MeshBasicMaterial({ map: shingleTex, color: C('#d9b89a') }));
   { const a = shingle.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, (a.getY(i) + 17) / 34 * -.9); }
   shingle.rotation.x = -Math.PI / 2; shingle.position.set(0, .02, -39); coast.add(shingle);
   // a promenade rail along the top of the beach
-  const rail = new T.Mesh(new T.BoxGeometry(400, .08, .08), new T.MeshBasicMaterial({ color: C('#e9eef0') })); rail.position.set(0, 1, -22.2); coast.add(rail);
+  const rail = new T.Mesh(new T.BoxGeometry(400, .08, .08), new T.MeshBasicMaterial({ color: C('#e3c9b2') })); rail.position.set(0, 1, -22.2); coast.add(rail);
   for (let x = -120; x <= 120; x += 4) { const pst = new T.Mesh(new T.BoxGeometry(.08, 1, .08), rail.material); pst.position.set(x, .5, -22.2); coast.add(pst); }
   // a row of beach huts in seaside colours
   const hutCols = ['#e8b6b0', '#9cc7d6', '#f3e1a0', '#b9d8b4', '#f4f1ea', '#d8a7c7', '#a9bfe6', '#f2c49b'];
   for (let i = 0; i < 26; i++) { const x = -78 + i * 6.2 + (i > 12 ? 10 : 0), col = hutCols[i % hutCols.length], hut = new T.Group();
-    const body = new T.Mesh(new T.BoxGeometry(3.2, 2.6, 2.6), new T.MeshBasicMaterial({ color: C(col) })); body.position.y = 1.3; hut.add(body);
-    const roof = new T.Mesh(new T.CylinderGeometry(.01, 2.35, 1.1, 4, 1), new T.MeshBasicMaterial({ color: C('#f7f4ee') })); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, .84); roof.position.y = 3.15; hut.add(roof);
+    const body = new T.Mesh(new T.BoxGeometry(3.2, 2.6, 2.6), new T.MeshBasicMaterial({ color: C(col).multiply(C('#e2b99c')) })); body.position.y = 1.3; hut.add(body);
+    const roof = new T.Mesh(new T.CylinderGeometry(.01, 2.35, 1.1, 4, 1), new T.MeshBasicMaterial({ color: C('#e8cdb6') })); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, .84); roof.position.y = 3.15; hut.add(roof);
     const door = new T.Mesh(new T.PlaneGeometry(1.1, 1.8), new T.MeshBasicMaterial({ color: C(col).multiplyScalar(.72) })); door.position.set(0, 1.05, 1.31); hut.add(door);
     hut.position.set(x, 0, -26); coast.add(hut); }
   // the sea, moving, with the sun glittering on it
-  const SU = { uT: { value: 0 }, sun: { value: SUN }, deep: { value: C('#2f6378') }, shallow: { value: C('#5f9aa3') }, haze: { value: C('#d6dfdf') } };
+  const SU = { uT: { value: 0 }, sun: { value: SUN }, deep: { value: C('#24364f') }, shallow: { value: C('#4f6a80') }, haze: { value: C('#e9b48a') } };
   const sea = new T.Mesh(new T.PlaneGeometry(1800, 900, small ? 120 : 220, small ? 60 : 110), new T.ShaderMaterial({ uniforms: SU,
     vertexShader: `uniform float uT;varying vec3 wp;varying float wv;void main(){vec3 p=position;vec4 w=modelMatrix*vec4(p,1.);
       float a=sin(w.x*.09+uT*.9)*.22+sin(w.z*.14-uT*1.3)*.28+sin((w.x+w.z)*.05+uT*.6)*.35;w.y+=a*smoothstep(-40.,-90.,w.z)+a*.35;wv=a;wp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -184,7 +146,7 @@
         vec2 q=wp.xz*.35;float r=n(q+vec2(uT*.4,uT*.25))*.6+n(q*2.3-vec2(uT*.7,0.))*.4;
         vec3 N=normalize(vec3((r-.5)*.5+wv*.08,1.,(n(q*1.7+uT*.3)-.5)*.5));
         float fr=pow(1.-max(dot(N,V),0.),3.);vec3 c=mix(shallow,deep,smoothstep(-40.,-160.,wp.z));c=mix(c,haze*.92,fr*.55);
-        vec3 Rf=reflect(-V,N);float sp=pow(max(dot(Rf,sun),0.),180.)*2.2+pow(max(dot(Rf,sun),0.),18.)*.18;c+=vec3(1.,.93,.8)*sp;
+        vec3 Rf=reflect(-V,N);float sp=pow(max(dot(Rf,sun),0.),180.)*2.2+pow(max(dot(Rf,sun),0.),18.)*.18;c+=vec3(1.,.74,.42)*sp*1.3;
         float foam=smoothstep(.55,.95,n(vec2(wp.x*.25+uT*.2,uT*.5)))*smoothstep(-50.,-53.5,wp.z)*smoothstep(-60.,-55.,wp.z);c=mix(c,vec3(.95,.97,.96),foam*.75);
         c=mix(c,haze,smoothstep(120.,620.,d));gl_FragColor=linearToOutputTexel(vec4(c,1.));}` }));
   sea.rotation.x = -Math.PI / 2; sea.position.set(0, -.25, -500); coast.add(sea);
@@ -220,17 +182,19 @@
   });
 
   // the South Downs and the headland, hazy in the distance
-  const hillM = c => new T.MeshBasicMaterial({ color: C(c), fog: true });
-  [[-340, -420, 260, 46, '#93a596'], [-120, -470, 220, 34, '#9fb0a2'], [260, -440, 300, 52, '#8fa293'], [460, -360, 200, 40, '#a3b2a5']].forEach(([x, z, w, h, c]) => {
+  const hillM = c => new T.MeshBasicMaterial({ color: C(c), fog: false }); // dusky silhouettes against the sunset
+  [[-340, -420, 260, 46, '#6e5f73'], [-120, -470, 220, 34, '#7d6a78'], [260, -440, 300, 52, '#5f5269'], [460, -360, 200, 40, '#836f7a']].forEach(([x, z, w, h, c]) => {
     const m = new T.Mesh(new T.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), hillM(c)); m.scale.set(w, h, 60); m.position.set(x, -2, z); coast.add(m); });
   const sunGlow = (() => { const sp = new T.Sprite(new T.SpriteMaterial({ map: null, color: 0xfff0d2, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, opacity: .55 })); return sp; })();
 
   /* the doors: two leaves cut from the photo, hinged at the frame */
   const dz = .34, dW = wx(DOOR.u1) - wx(DOOR.u0), dH = wy(DOOR.v1) - wy(DOOR.v0);
+  // the A-board in front of the right-hand door stays on the pavement: cut it out of the swinging leaf
+  const boardCut = (() => { const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 320, 180); g.fillStyle = '#000'; g.fillRect(ABOARD[0] * 320, (1 - ABOARD[1]) * 180, 40, 180); return new T.CanvasTexture(c); })();
   function leaf(u0, u1, side) {
     const g = new T.PlaneGeometry(dW / 2, dH), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), DOOR.v0 + uv.getY(i) * (DOOR.v1 - DOOR.v0));
-    const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: tFacade, side: T.DoubleSide, color: C('#ffffff').multiplyScalar(1 - D.night * .6) }));
+    const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: tFacade, alphaMap: boardCut, alphaTest: .5, side: T.DoubleSide, color: C('#ffffff').multiplyScalar(1 - D.night * .6) }));
     const pivot = new T.Group(); m.position.x = side * dW / 4; pivot.add(m);
     pivot.position.set(side > 0 ? wx(DOOR.u0) : wx(DOOR.u1), wy(DOOR.v0) + dH / 2, dz); scene.add(pivot); return pivot;
   }
@@ -244,7 +208,7 @@
   const doorGlow = glow(0xffa860, dW * 4.2, wx(um), wy(DOOR.v0) + dH * .55, -.4);
   const spill = new T.Mesh(new T.PlaneGeometry(dW * 2.6, 3.2), new T.MeshBasicMaterial({ map: soft, color: 0xffa860, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 }));
   spill.rotation.x = -Math.PI / 2; spill.position.set(wx(um), .02, 1.5);
-  const lamps = [[.66, .30], [.803, .30]].map(([u, v]) => glow(0xffc27a, .9, wx(u), wy(v), .25));
+  const lamps = [[.2875, .385], [.6075, .33], [.7705, .303]].map(([u, v]) => glow(0xffb45e, 1.1, wx(u), wy(v), .35));
 
   /* ---- the cottage in 3D, so the drone can fly all the way round ---- */
   const N = D.night, shade = (c, k) => C(c).multiplyScalar(k * (1 - N * .62));
@@ -288,13 +252,14 @@
   [-26, -12, 16, 30].forEach(x => { const pm = new T.MeshBasicMaterial({ color: C('#23262a') });
     const pole = new T.Mesh(new T.CylinderGeometry(.08, .12, 4.4, 10), pm); pole.position.set(x, 2.2, 16.6); scene.add(pole);
     const head = new T.Mesh(new T.CylinderGeometry(.22, .3, .5, 6), new T.MeshBasicMaterial({ color: C('#f3dfae') })); head.position.set(x, 4.6, 16.6); scene.add(head);
-    const hat = new T.Mesh(new T.ConeGeometry(.36, .3, 6), pm); hat.position.set(x, 5, 16.6); scene.add(hat); });
+    const hat = new T.Mesh(new T.ConeGeometry(.36, .3, 6), pm); hat.position.set(x, 5, 16.6); scene.add(hat);
+    const lg = new T.Sprite(new T.SpriteMaterial({ map: soft, color: 0xffb45e, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .8 })); lg.scale.set(2.4, 2.4, 1); lg.position.set(x, 4.6, 16.7); scene.add(lg); });
 
   /* ---- decorations ---- */
   const bulbs = [];
   const bulb = (x, y, z, col) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: soft, color: col, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); sp.scale.set(.32, .32, 1); sp.position.set(x, y, z); sp.userData.ph = Math.random() * 6; scene.add(sp); bulbs.push(sp); return sp; };
-  for (let i = 0; i <= 34; i++) { const t = i / 34, x = B.x0 + .1 + t * (B.x1 - B.x0 - .2); bulb(x, B.y1 - .32 - Math.sin(t * Math.PI * 9) ** 2 * .22, .52, i % 2 ? 0xffd49a : 0xffb46a); }
-  for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; bulb(wx(um) - Math.cos(a) * dW * .62, wy(DOOR.v1) + .1 + Math.sin(a) * .5, .45, 0xffe1b0); }
+  if (false) for (let i = 0; i <= 34; i++) { const t = i / 34, x = B.x0 + .1 + t * (B.x1 - B.x0 - .2); bulb(x, B.y1 - .32 - Math.sin(t * Math.PI * 9) ** 2 * .22, .52, i % 2 ? 0xffd49a : 0xffb46a); }
+  if (false) for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; bulb(wx(um) - Math.cos(a) * dW * .62, wy(DOOR.v1) + .1 + Math.sin(a) * .5, .45, 0xffe1b0); }
   // a Christmas wreath on the door until Boxing Day
   const mo = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', month: 'numeric' }).format(new Date()), dd = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric' }).format(new Date());
   if (mo === 12 && dd <= 26 || mo === 11 && dd >= 20) {
@@ -321,11 +286,14 @@
   const smokeT = [1, 2, 3].map(i => L.load(`img/fx/smoke${i}.png`));
   const smoke = []; for (let i = 0; i < 7; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: smokeT[i % 3], color: shade('#f2eee8', 1.1), transparent: true, depthWrite: false, opacity: 0 })); sp.userData = { t: i / 7 }; scene.add(sp); smoke.push(sp); }
   house.traverse(o => { if (o.isMesh && !frontParts.includes(o)) frontParts.push(o); }); neighbours.forEach(o => frontParts.push(o)); frontParts.forEach(m => { m.material.transparent = true; });
-  const C0 = chimneys[0].position;
+  const C0 = new T.Vector3(wx(.523), H - .45, .15); // the brick chimney in the photo
+  { const pot = new T.Mesh(new T.CylinderGeometry(.17, .2, .42, 14), new T.MeshBasicMaterial({ color: C('#9a4a2c') })); pot.position.set(wx(.523), H + .2, .15); scene.add(pot);
+    const rim = new T.Mesh(new T.CylinderGeometry(.21, .21, .07, 14), new T.MeshBasicMaterial({ color: C('#7c3a22') })); rim.position.set(wx(.523), H + .42, .15); scene.add(rim);
+    const capL = new T.Mesh(new T.BoxGeometry(wx(.146) - wx(.068) + .1, .12, .5), new T.MeshBasicMaterial({ color: C('#d9cbb4') })); capL.position.set((wx(.068) + wx(.146)) / 2, H + .04, .05); scene.add(capL); }
 
   /* clouds: thick around the camera's starting height, thin and high in the sky later */
   const cloudTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); for (let i = 0; i < 26; i++) { const x = 30 + Math.random() * 196, y = 40 + Math.random() * 50, r = 18 + Math.random() * 34, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } return new T.CanvasTexture(c); })();
-  const cloudCol = C('#ffffff').lerp(C('#f3b98a'), D.gold * .6).lerp(C('#3a405c'), D.night);
+  const cloudCol = C('#f6b57e'); // sunset-lit clouds
   const clouds = [];
   for (let i = 0; i < 22; i++) { const low = i < 13, sp = new T.Sprite(new T.SpriteMaterial({ map: cloudTex, color: cloudCol, transparent: true, depthWrite: false, fog: false, opacity: low ? .9 : .5 }));
     const s = low ? 70 + Math.random() * 60 : 90 + Math.random() * 80; sp.scale.set(s, s * .32, 1);
