@@ -818,3 +818,36 @@ html,body{max-width:100%;overflow-x:clip}
 @keyframes allergysheen{0%,100%{background-position:120% 0}50%{background-position:-20% 0}}
 @media(max-width:560px){.allergy{gap:14px;padding:16px 16px 16px 18px}.allergy-ic{width:36px;height:36px}.allergy-t{font-size:.93rem}}
 @media(prefers-reduced-motion:reduce){.allergy::after,.allergy-h{animation:none}}
+
+/* TEXT THAT SITS ON THE SUNSET: the same treatment as the allergy notice */
+/* headings: warm gold-to-coral lettering with a soft dark glow so they lift off the sky */
+.band h2 .w>span,.final h2 .w>span,.band h2:not([data-split]),.final h2:not([data-split]),.sc-cap h3,.mcat-h h3{
+  background:linear-gradient(180deg,#fff4de 0%,#ffe2b4 36%,#ffbb86 76%,#ff9a78 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 10px rgba(12,5,7,.6))}
+.band h2 .w,.final h2 .w{padding-bottom:.08em}
+/* introductions and descriptions: the elegant italic serif in light peach */
+.head p,.band .lead,.xm-lead,.sc-d,.sea-kicker,.mcat-h p{font:italic 500 clamp(1.1rem,1.45vw,1.32rem)/1.5 'Cormorant Garamond',Georgia,serif!important;letter-spacing:.01em;
+  color:#ffe3c6!important;text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 18px rgba(10,4,6,.55)}
+/* the set meal's courses and other plain text on the background */
+.course li,.course b,.sm-copy li{color:#f8ecdd!important;text-shadow:0 1px 2px rgba(0,0,0,.75),0 0 14px rgba(10,4,6,.5)}
+/* fine print: a small glass note with a copper edge */
+.band .fine:not(.dcheck .fine):not(.map-ctl .fine){display:block;width:fit-content;max-width:100%;color:#f5e6d1!important;font-size:.9rem;line-height:1.55;
+  background:linear-gradient(135deg,rgba(32,16,19,.78),rgba(22,12,16,.7));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,171,115,.25);border-left:3px solid #ffab73;border-radius:10px;padding:9px 14px}
+/* small labels and counters */
+.sc-n,.xm-count>p,.xm-digits span,.sky-note{color:#ffc58f!important;text-shadow:0 1px 2px rgba(0,0,0,.8);letter-spacing:.08em}
+.sc-row .pr{background:linear-gradient(180deg,#ffe8bd,#ffb784);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 6px rgba(0,0,0,.5))}
+/* secondary buttons get a glass backing so their text never sinks into the sky */
+.btn.s{background:rgba(26,13,15,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fbefe0}
+.btn.s:hover{background:rgba(60,28,22,.7)}
+.course li{font-size:1.02rem;border-bottom-color:rgba(255,190,140,.22)!important}
+.course li::before{background:linear-gradient(180deg,#ffe2b4,#ff9a78);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 6px rgba(0,0,0,.6));font-size:1.7rem}
+.course b{color:#fff4e4!important}
+.sea-hint{color:#f3dcc2!important;font:italic 500 1.02rem 'Cormorant Garamond',Georgia,serif!important;text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 14px rgba(10,4,6,.6)}
+/* Find Us and the booking form: the address, hours and labels stand out over the sky */
+.vinfo address{font:italic 500 1.22rem/1.5 'Cormorant Garamond',Georgia,serif;color:#ffe9d0;text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 16px rgba(10,4,6,.55)}
+.vinfo .phones a,.bk .phones a{background:linear-gradient(180deg,#fff0d2,#ffb784);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 6px rgba(0,0,0,.6));text-decoration-color:rgba(255,183,132,.6)}
+.vinfo a[href^="mailto"]{color:#ffc58f;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.hours{background:linear-gradient(135deg,rgba(32,16,19,.72),rgba(22,12,16,.62));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,171,115,.22);border-radius:12px;padding:6px 16px}
+.hours>div,.hours span{color:#f8ecdd!important}
+.bk form label{color:#ffd9b3;font-weight:600;letter-spacing:.04em;text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 10px rgba(10,4,6,.6)}
