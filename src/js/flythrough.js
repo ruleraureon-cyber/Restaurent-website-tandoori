@@ -63,7 +63,7 @@
         float fl=.85+.15*sin(uT*7.+h(floor(uv*40.))*30.)*sin(uT*2.3+h(floor(uv*20.))*9.);
         
         if(vUv.x<.16||vUv.x>.975||vUv.y<.035)discard;
-        float a=smoothstep(.16,.3,vUv.x)*smoothstep(.975,.86,vUv.x)*smoothstep(.035,.17,vUv.y)*smoothstep(.1,.26,d)*uFront;
+        float a=smoothstep(.16,.3,vUv.x)*smoothstep(.975,.86,vUv.x)*smoothstep(.035,.078,vUv.y)*smoothstep(.1,.26,d)*uFront;
         gl_FragColor=linearToOutputTexel(vec4(c,a));}` }));
   facade.position.y = H / 2; scene.add(facade);
 
@@ -94,8 +94,10 @@
     for (let i = 0; i < 9000; i++) { const v = 170 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v - 6},${v - 16},.4)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
     g.strokeStyle = 'rgba(120,112,100,.4)'; g.lineWidth = 1.5; for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } });
   promTex.wrapT = T.RepeatWrapping; promTex.repeat.set(40, 4);
-  const behind = new T.Mesh(new T.PlaneGeometry(240, 20), new T.MeshBasicMaterial({ map: promTex }));
-  behind.rotation.x = -Math.PI / 2; behind.position.set(0, -.03, -12.2); scene.add(behind);
+  const behind = new T.Mesh(new T.PlaneGeometry(240, 14.5), new T.MeshBasicMaterial({ map: promTex }));
+  behind.rotation.x = -Math.PI / 2; behind.position.set(0, -.03, -15);
+  const under = new T.Mesh(new T.PlaneGeometry(240, 6.2), new T.MeshBasicMaterial({ map: roadTex, color: C('#77726b') })); // the footway carries on under the cottage
+  under.rotation.x = -Math.PI / 2; under.position.set(0, -.025, -4.8); scene.add(under); scene.add(behind);
 
   /* ---- the seaside: shingle, beach huts, the sea, boats, a lighthouse and the Downs ---- */
   const coast = new T.Group(); scene.add(coast);
@@ -163,10 +165,9 @@
     pivot.position.set(side > 0 ? wx(DOOR.u0) : wx(DOOR.u1), wy(DOOR.v0) + dH / 2, dz); scene.add(pivot); return pivot;
   }
   const um = (DOOR.u0 + DOOR.u1) / 2, leftLeaf = leaf(DOOR.u0, um, 1), rightLeaf = leaf(um, DOOR.u1, -1);
-  /* inside the doorway: the dining room, lit warm */
-  const inside = new T.Mesh(new T.PlaneGeometry(dW * 1.02, dH * 1.01), new T.MeshBasicMaterial({ color: C('#060403'), fog: false }));
-  inside.position.set(wx(um), wy(DOOR.v0) + dH * .5, -1.6); inside.visible = false; scene.add(inside);
-  inside.position.z = -.25; // a dark doorway, nothing of the room beyond
+  /* behind the open doors: just darkness, nothing of the room */
+  const inside = new T.Mesh(new T.PlaneGeometry(dW * 1.04, dH * 1.12), new T.MeshBasicMaterial({ color: C('#060403'), fog: false }));
+  inside.position.set(wx(um), wy(DOOR.v0) + dH * .5 - dH * .05, -.08); inside.visible = false; scene.add(inside); // reaches below the threshold so no pavement shows through
   const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.4, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
   const glow = (col, s, x, y, z) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: soft, color: col, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.scale.set(s, s, 1); sp.position.set(x, y, z); scene.add(sp); return sp; };
   sunGlow.material.map = soft; sunGlow.scale.set(260, 260, 1); sunGlow.position.copy(SUN).multiplyScalar(700); scene.add(sunGlow);
