@@ -285,6 +285,22 @@
   // no replay button: the flight plays once
   function begin() { began = true; t0 = performance.now() - (rm ? (FLY + OPEN) * 1000 : 0); document.documentElement.classList.add('fly-ready'); loop(); }
   new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) loop(); }).observe(cv);
+  // play the flight again whenever the visitor comes back up to the opening
+  const stageEl = document.getElementById('stage') || cv.parentElement; let away = false, replayAt = 0;
+  function replayFlight() {
+    t0 = replayAt = performance.now(); entered = false; scrolled = false; autoEnter = !rm && SHOT < 0;
+    document.documentElement.classList.remove('arrived');
+    cv.style.transition = 'none'; cv.style.opacity = '0'; void cv.offsetWidth; // fade the new take in
+    requestAnimationFrame(() => { cv.style.transition = 'opacity 1s ease'; cv.style.opacity = ''; });
+    loop();
+  }
+  addEventListener('scroll', () => {
+    if (!began || rm || SHOT >= 0) return; const r = stageEl.getBoundingClientRect();
+    if (r.bottom < innerHeight * .1) away = true; // the opening has gone off screen
+    else if (away && r.bottom > innerHeight * .35) { away = false; replayFlight(); }
+  }, { passive: true });
+  // if the visitor scrolls during a replay, let them: don't carry them down the page
+  ['wheel', 'touchmove', 'keydown'].forEach(ev => addEventListener(ev, () => { if (replayAt && !entered && performance.now() - replayAt > 1200) autoEnter = false; }, { passive: true }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loop(); });
   function loop() { if (running || !began || document.hidden) return; running = true; last = performance.now(); requestAnimationFrame(tick); }
   const look = new T.Vector3(), start = new T.Vector3(0, 1, 6);
