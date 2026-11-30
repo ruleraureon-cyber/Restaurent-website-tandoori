@@ -80,7 +80,7 @@
       k = ((k % N) + N) % N; const base = angFor(k); let d = base - target; d = Math.atan2(Math.sin(d), Math.cos(d)); target += d; cur = k; caption();
       if (instant) rot = target;
     }
-    function size() { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < 700 ? 40 : 30; cam.updateProjectionMatrix(); }
+    function size() { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; R.setPixelRatio(Math.min(devicePixelRatio, ICT.lite ? 1.25 : 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < 700 ? 40 : 30; cam.updateProjectionMatrix(); }
     new ResizeObserver(() => { size(); placeTags(); }).observe(cv); size(); placeTags();
     cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, r: target, moved: 0 }; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', e => {

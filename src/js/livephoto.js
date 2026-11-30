@@ -44,7 +44,7 @@
     L.load(`img/${name}-mask.png`, t => { t.minFilter = T.LinearFilter; t.generateMipmaps = false; U.uMask.value = t; done(); }, undefined, () => {});
     function size() {
       const w = fig.clientWidth, h = fig.clientHeight; if (!w || !h) return;
-      R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false);
+      R.setPixelRatio(Math.min(devicePixelRatio, window.ICT && window.ICT.lite ? 1.25 : 2)); R.setSize(w, h, false);
       const fa = w / h, ia = iw / ih; // object-fit: cover
       if (fa > ia) U.uCover.value.set(1, ia / fa, 0, (1 - ia / fa) / 2); else U.uCover.value.set(fa / ia, 1, (1 - fa / ia) / 2, 0);
       U.uAspect.value.set(fa, 1);

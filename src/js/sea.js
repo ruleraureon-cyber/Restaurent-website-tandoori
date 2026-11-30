@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const T = window.THREE, box = document.getElementById('final'); if (!T || !box) return;
-  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches, small = innerWidth < 760;
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches, small = innerWidth < 760, lite = !!(window.ICT && window.ICT.lite);
   const cv = document.createElement('canvas'); cv.className = 'sea'; cv.setAttribute('aria-hidden', 'true');
   cv.className = 'sea seabg'; document.body.insertBefore(cv, document.body.firstChild);
   let R; try { R = new T.WebGLRenderer({ canvas: cv, antialias: !small, alpha: false, powerPreference: 'high-performance' }); } catch (e) { cv.remove(); return; }
@@ -43,7 +43,7 @@
     fragmentShader: `uniform vec3 uSun,uSunCol,uTop,uHor;uniform float uNight,uTime;varying vec3 vD;${SKYFN}
       float hash(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,45.164)))*43758.5453);}
       float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(12.9,78.2)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(12.9,78.2)))*43758.5),e=fract(sin(dot(i+vec2(1,1),vec2(12.9,78.2)))*43758.5);return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);}
-      float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n2(p);p*=2.03;a*=.5;}return v;}
+      float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<${lite ? 3 : 5};i++){v+=a*n2(p);p*=2.03;a*=.5;}return v;}
       void main(){vec3 d=normalize(vD);vec3 c=skyCol(d);
         float az=atan(d.x,-d.z);float sunAz=atan(uSun.x,-uSun.z);float toward=exp(-pow(az-sunAz,2.)*1.6);
         // sunset clouds, lit gold towards the sun and rose further away
@@ -107,7 +107,7 @@
 
   /* camera, pointer and ripples */
   let yaw = 0, pitch = 0, ty = 0, tp = 0, rip = 0;
-  function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(small ? .6 : Math.min(devicePixelRatio, 1) * .85); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(lite ? .5 : Math.min(devicePixelRatio, 1) * .85); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   addEventListener('resize', size); size();
   addEventListener('pointermove', e => { ty = (e.clientX / innerWidth - .5) * -.35; tp = (e.clientY / innerHeight - .5) * .08; }, { passive: true });
   document.addEventListener('pointerleave', () => { ty = tp = 0; });
@@ -118,17 +118,20 @@
     if (ray.ray.intersectPlane(plane, hit)) { U.uRip.value[rip % 4].set(hit.x, hit.z, U.uTime.value); rip++; }
   });
 
-  let vis = false, running = false, last = performance.now(), t = 0, skip = 0;
+  let vis = false, running = false, last = performance.now(), t = 0, skip = 0, lastScroll = 0, camZ = 40, camX = 0;
+  addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
   const stage = document.getElementById('stage');
   const check = () => { const st = stage ? stage.getBoundingClientRect() : null; const v = !(st && st.bottom > innerHeight + 2) && !document.hidden; cv.style.opacity = v ? '' : '0'; if (v && !vis) { vis = true; if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } } vis = v; };
   addEventListener('scroll', check, { passive: true }); document.addEventListener('visibilitychange', check); check();
   function tick(now) {
-    if (small && (skip ^= 1)) { if (vis && !rm) requestAnimationFrame(tick); else running = false; return; }
+    // phones: half frame rate, and no drawing at all while a finger is scrolling the page
+    if (lite && ((skip ^= 1) || now - lastScroll < 160)) { if (vis && !rm) requestAnimationFrame(tick); else running = false; return; }
     const dt = Math.min((now - last) / 1000, .05); last = now; if (!rm) t += dt; U.uTime.value = t;
     yaw += (ty - yaw) * .04; pitch += (tp - pitch) * .04;
     const max = document.documentElement.scrollHeight - innerHeight, pg = max > 0 ? scrollY / max : 0;
     const along = pg * 70, end = Math.max(0, (pg - .9) / .1);
-    cam.position.set(Math.sin(t * .07) * .6 + Math.sin(pg * 6) * 1.5, 3.4 + Math.sin(t * .4) * .12 - end * .9, 40 - along);
+    camZ += (40 - along - camZ) * (lite ? .08 : 1); camX += (Math.sin(pg * 6) * 1.5 - camX) * (lite ? .08 : 1); // glide, rather than jump, after a pause
+    cam.position.set(Math.sin(t * .07) * .6 + camX, 3.4 + Math.sin(t * .4) * .12 - end * .9, camZ);
     cam.rotation.set(-.06 + pitch, yaw, Math.sin(t * .3) * .006, 'YXZ');
     boats.forEach(b => { const u = b.userData; b.position.y = Math.sin(t * 1.1 + u.ph) * .3; b.rotation.z = Math.sin(t * .9 + u.ph) * .06; b.position.x = u.x + Math.sin(t * .05 + u.ph) * 6; });
     gulls.forEach(g => { const u = g.userData; g.position.set(((t * u.v + u.ph) % 80) - 40 + cam.position.x, u.y + Math.sin(t * .7 + u.ph) * .5, cam.position.z - u.dz); g.scale.y = u.h * (.5 + .5 * Math.abs(Math.sin(t * 4 + u.ph))); });

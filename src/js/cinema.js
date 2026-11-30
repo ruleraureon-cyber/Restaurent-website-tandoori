@@ -5,7 +5,7 @@
   'use strict';
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const G = window.gsap, ST = window.ScrollTrigger, ICT = window.ICT = window.ICT || {};
-  const fine = matchMedia('(pointer: fine)').matches, small = innerWidth < 760;
+  const fine = matchMedia('(pointer: fine)').matches, small = innerWidth < 760, lite = !!ICT.lite;
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
   /* progress line */
@@ -37,7 +37,7 @@
     $$('.band h2:not([data-split]), .final h2:not([data-split])', root).forEach(h => {
       h.dataset.split = 1; h.setAttribute('aria-label', h.textContent.trim());
       h.innerHTML = h.textContent.trim().split(/\s+/).map(w => `<span class="w" aria-hidden="true"><span>${w.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</span></span>`).join(' ');
-      G.from(h.querySelectorAll('.w > span'), { yPercent: 115, rotateX: -55, opacity: 0, duration: 1.1, ease: 'power4.out', stagger: .07, scrollTrigger: { trigger: h, start: 'top 88%', once: true, toggleActions: 'play play play play' } });
+      G.from(h.querySelectorAll('.w > span'), { yPercent: lite ? 60 : 115, rotateX: lite ? 0 : -55, opacity: 0, duration: lite ? .5 : 1.1, ease: 'power4.out', stagger: lite ? .035 : .07, scrollTrigger: { trigger: h, start: lite ? 'top 104%' : 'top 88%', once: true, toggleActions: 'play play play play' } });
     });
   }
 
@@ -45,16 +45,17 @@
   function swing() {
     $$('.band > .in > .head, .ways, .rgrid, .vgrid, .bk, .sm, .ssn').forEach(el => {
       if (el.dataset.swing) return; el.dataset.swing = 1;
-      G.from(el, { y: 70, rotateX: 9, opacity: 0, transformPerspective: 1400, transformOrigin: '50% 0%', duration: 1.3, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true, toggleActions: 'play play play play' } });
+      G.from(el, lite ? { y: 18, opacity: 0, duration: .45, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 108%', once: true } } : { y: 70, rotateX: 9, opacity: 0, transformPerspective: 1400, transformOrigin: '50% 0%', duration: 1.3, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 90%', once: true, toggleActions: 'play play play play' } });
     });
     $$('.dgrid').forEach(grid => {
-      if (grid.dataset.swing) return; grid.dataset.swing = 1;
+      if (lite || grid.dataset.swing) return; grid.dataset.swing = 1; // on phones the menu cards are simply there as you scroll to them
       ST.batch(grid.querySelectorAll('.dc'), { start: 'top 94%', once: true, onEnter: els => G.from(els, { y: 50, rotateX: 14, opacity: 0, transformPerspective: 1000, transformOrigin: '50% 0%', duration: .9, ease: 'power3.out', stagger: .06, clearProps: 'transform,opacity' }) });
     });
   }
 
   /* parallax depth on photographs */
   function parallax() {
+    if (lite) return; // scroll-scrubbed motion costs main-thread work on every scroll frame
     $$('.cg img, .rgrid img, .sm-pic img, .mcat-h img').forEach(img => {
       if (img.dataset.px) return; img.dataset.px = 1;
       const box = img.parentElement; box.style.overflow = 'hidden';
@@ -81,7 +82,7 @@
   }
 
   /* drifting embers and spice sparks over the page */
-  const cv = document.createElement('canvas'); cv.className = 'embers'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+  if (!lite) { const cv = document.createElement('canvas'); cv.className = 'embers'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
   const ctx = cv.getContext('2d'), N = small ? 14 : 34, P = [];
   let W = 0, H = 0, dpr = 1, run = true, last = performance.now();
   const size = () => { dpr = Math.min(devicePixelRatio, 1.5); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
@@ -104,7 +105,7 @@
     }
     requestAnimationFrame(draw);
   }
-  requestAnimationFrame(draw);
+  requestAnimationFrame(draw); }
 
   /* warm light that follows the cursor */
   if (fine) {

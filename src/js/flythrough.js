@@ -320,7 +320,7 @@
   const P = [new T.Vector3(-7, 34, 30), new T.Vector3(8, 22, 34), new T.Vector3(5, 9, 24)];
   const bez = (a, b, c, d, t) => { const u = 1 - t; return a.clone().multiplyScalar(u * u * u).add(b.clone().multiplyScalar(3 * u * u * t)).add(c.clone().multiplyScalar(3 * u * t * t)).add(d.clone().multiplyScalar(t * t * t)); };
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  function size() { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; R.setPixelRatio(Math.min(devicePixelRatio, small ? 1.25 : 1.6)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  function size() { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; R.setPixelRatio(Math.min(devicePixelRatio, ICT.lite ? 1.1 : 1.6)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   new ResizeObserver(size).observe(cv); size();
 
   const veil = document.createElement('div'); veil.className = 'cloudveil'; veil.setAttribute('aria-hidden', 'true'); cv.after(veil);

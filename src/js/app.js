@@ -4,6 +4,9 @@
 (function () {
   'use strict';
   const ICT = window.ICT = window.ICT || {};
+  // phones, tablets and low-power devices get a lighter page: same look, far less work per frame
+  ICT.lite = matchMedia('(hover: none)').matches || innerWidth < 900 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+  if (ICT.lite) document.documentElement.classList.add('lite');
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = n => '\u00a3' + (Math.round(n * 100) / 100).toFixed(2);
@@ -442,7 +445,7 @@
   function reveal() {
     if (rm || !window.gsap || !window.ScrollTrigger) return;
     document.documentElement.classList.add('js-motion');
-    $$('.rv:not([data-rv])').forEach(el => { el.dataset.rv = 1; gsap.to(el, { opacity: 1, y: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true, toggleActions: 'play play play play' } }); });
+    $$('.rv:not([data-rv])').forEach(el => { el.dataset.rv = 1; gsap.to(el, { opacity: 1, y: 0, duration: ICT.lite ? .45 : 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: ICT.lite ? 'top 108%' : 'top 88%', once: true, toggleActions: 'play play play play' } }); });
     ScrollTrigger.refresh();
   }
   function motion() {
