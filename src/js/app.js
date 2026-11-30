@@ -138,7 +138,7 @@
       <button class="dc-img" data-open="${i.id}" aria-label="See ${esc(i.name)}" tabindex="-1">${cine(i)}</button>
       <div class="dc-b"><button class="dn" data-open="${i.id}">${esc(i.name)}</button>${heatBadge(i.heat)}
       ${desc ? `<p class="dd">${desc}</p>` : ''}
-      <div class="dc-f"><span class="pr">${opts ? 'from ' : ''}${money(i.price)}</span>${opts ? `<button class="addbtn" data-open="${i.id}" aria-label="Choose options for ${esc(i.name)}"><span>Choose</span><i aria-hidden="true">\u203a</i></button>` : qc(i)}</div></div></article>`;
+      <div class="dc-f"><span class="pr">${opts ? '<small>from</small>' : ''}${money(i.price)}</span>${opts ? `<button class="addbtn" data-open="${i.id}" aria-label="Choose options for ${esc(i.name)}"><span>Choose</span><i aria-hidden="true">\u203a</i></button>` : qc(i)}</div></div></article>`;
   }
   function renderMenu() {
     const fam = curryFamilies();

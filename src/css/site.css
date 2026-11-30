@@ -775,3 +775,29 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(194,122,68,.2)
 .dish.dc,.fcard{border-radius:12px;overflow:hidden}
 .dc .dn,.fcard h3{letter-spacing:.01em}
 @media(prefers-reduced-motion:reduce){.cine .bokeh{animation:none}}
+
+/* dishes with options: price and "Choose" never collide */
+.dc-f{flex-wrap:wrap;gap:8px 10px}
+.dc-f .pr{min-width:0;line-height:1.05}
+.dc-f .pr small{display:block;font:600 .66rem/1.2 Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#bda98b;margin-bottom:1px}
+.dc-f .addbtn{flex:none;margin-left:auto}
+@media(max-width:360px){.dc-img{width:92px}.dc-img .cine{min-height:110px}.addbtn{height:38px;padding:0 4px 0 10px;gap:6px;font-size:.72rem;letter-spacing:.05em}.addbtn i{width:28px;height:28px}.qc{min-width:0}.qc.on{grid-template-columns:34px 26px 34px}}
+@media(max-width:250px){.dish.dc{flex-direction:column}.dc-img{width:100%}.dc-img .cine{aspect-ratio:3/2;height:auto}}
+
+/* FLEXIBLE AT ANY SCREEN */
+/* long words (email addresses, links) wrap instead of pushing the page sideways */
+main a,.foot a,.vinfo,.foot,p,li{overflow-wrap:anywhere}
+/* the opening title scales with the screen's height as well as its width */
+@media(min-width:761px){.hero-copy h1{font-size:min(clamp(2.8rem,6.2vw,5.6rem),12.5vh)}}
+@media(min-width:761px) and (max-height:620px){
+  .hero-copy{top:calc(var(--nav) + 10px)}
+  .hero-copy .live{margin-bottom:8px}
+  .hero-copy .tag{font-size:clamp(1rem,4.4vh,1.5rem);margin-top:6px}
+  .hero-copy .sub{margin:8px 0 12px;font-size:.88rem}
+  .hero-copy .cta{margin-top:8px}
+}
+@media(min-width:761px) and (max-height:460px){.hero-copy .sub{display:none}}
+/* very large screens: keep text at a comfortable reading size */
+@media(min-width:2200px){html{font-size:118%}}
+/* nothing decorative can ever make the page scroll sideways (clip keeps sticky sections working) */
+html,body{max-width:100%;overflow-x:clip}
