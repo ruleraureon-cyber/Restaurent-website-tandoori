@@ -32,7 +32,7 @@
   const C = h => new T.Color(h).convertSRGBToLinear(); // colours are written in sRGB, the renderer works in linear
   const skyTop = C('#5f8fbf');
   const skyHor = C('#dfe6e6');
-  const SUN = new T.Vector3(-.42, .16, -1).normalize();
+  const SUN = new T.Vector3(-.78, .2, -.6).normalize();
   scene.fog = new T.Fog(C('#d3dcdd'), 60, 420);
 
   /* sky dome: a soft English-coast sky, brighter towards a low winter sun over the sea */
@@ -42,28 +42,70 @@
     fragmentShader: 'uniform vec3 top,hor,sun;varying vec3 v;void main(){float y=max(v.y,0.);vec3 c=mix(hor,top,pow(y,.55));float s=max(dot(v,sun),0.);c+=vec3(1.,.86,.66)*(pow(s,8.)*.35+pow(s,300.)*1.2);c=mix(c,hor*.97,smoothstep(.0,-.08,v.y));gl_FragColor=linearToOutputTexel(vec4(c,1.));}' })));
 
   /* textures */
-  const L = new T.TextureLoader(); let pending = 3;
+  const L = new T.TextureLoader(); let pending = 4;
   const tex = (src, color) => { const t = L.load(src, () => { if (--pending === 0) begin(); }, undefined, () => { if (--pending === 0) begin(); }); if (color) t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; };
-  const tFacade = tex(small ? 'img/exterior.jpg' : 'img/exterior-hd.jpg', true), tDepth = tex('img/exterior-depth.png'), tFx = tex('img/exterior-fx.png');
+  const tFacade = tex(small ? 'img/exterior.jpg' : 'img/exterior-hd.jpg', true), tDepth = tex('img/exterior-depth.png'), tFx = tex('img/exterior-fx.png'), tMatte = tex('img/exterior-matte.png');
+
+  /* the shop's signs, redrawn crisp from the photo (main board, the 1706 date plaque, the hanging sign) */
+  const SIGN = { main: [465.7 / 733, 587 / 733, 1 - 290 / 452, 1 - 263 / 452], date: [370.4 / 733, 390 / 733, 1 - 267.4 / 452, 1 - 257.8 / 452], hang: [393.8 / 733, 413 / 733, 1 - 221.7 / 452, 1 - 192.9 / 452] };
+  const signCv = document.createElement('canvas'); signCv.width = 2048; signCv.height = 1024;
+  const tSigns = new T.CanvasTexture(signCv); tSigns.encoding = T.sRGBEncoding; tSigns.anisotropy = 8;
+  function drawSigns() {
+    const g = signCv.getContext('2d'); g.clearRect(0, 0, 2048, 1024);
+    const BL = '"UnifrakturMaguntia", "Old English Text MT", serif', SER = '"Cormorant Garamond", Georgia, serif';
+    const board = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h);
+      for (let i = 0; i < w * h / 90; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .035})`; g.fillRect(x + Math.random() * w, y + Math.random() * h, 1 + Math.random() * 3, 1); }
+      const sh = g.createLinearGradient(0, y, 0, y + h); sh.addColorStop(0, 'rgba(255,255,255,.07)'); sh.addColorStop(.12, 'rgba(255,255,255,0)'); sh.addColorStop(.85, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = sh; g.fillRect(x, y, w, h); };
+    const fit = (txt, font, size, maxW) => { let z = size; do { g.font = font.replace('#', z + 'px'); z -= 2; } while (g.measureText(txt).width > maxW && z > 8); };
+    // main board: black, cream blackletter, the emblem triangles, and the line beneath
+    board(0, 0, 2048, 456, '#121110');
+    g.strokeStyle = 'rgba(235,228,214,.28)'; g.lineWidth = 6; g.strokeRect(14, 14, 2020, 428);
+    const tri = (cx) => { g.save(); g.translate(cx, 175); g.fillStyle = '#ece6da'; g.beginPath(); g.moveTo(0, -92); g.lineTo(84, 62); g.lineTo(-84, 62); g.closePath(); g.fill();
+      g.fillStyle = '#121110'; g.beginPath(); g.moveTo(0, -34); g.lineTo(38, 36); g.lineTo(-38, 36); g.closePath(); g.fill();
+      g.fillStyle = '#ece6da'; g.beginPath(); g.arc(0, 14, 12, 0, 7); g.fill(); g.restore(); };
+    tri(130); tri(1918);
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 6; g.shadowOffsetY = 3;
+    g.fillStyle = '#f1ece2'; fit('The Indian Cottage Tandoori', '# ' + BL, 260, 1600); g.fillText('The Indian Cottage Tandoori', 1024, 282);
+    g.fillStyle = '#e4ddcf'; fit('Fully Licensed Restaurant  \u00b7  74/76 High Street, Shoreham  \u00b7  01273 453379', '600 # ' + SER, 70, 1840);
+    g.fillText('Fully Licensed Restaurant  \u00b7  74/76 High Street, Shoreham  \u00b7  01273 453379', 1024, 398);
+    g.shadowColor = 'transparent';
+    // the 1706 date plaque
+    board(0, 480, 512, 251, '#141312'); g.strokeStyle = 'rgba(235,228,214,.3)'; g.lineWidth = 5; g.strokeRect(10, 490, 492, 231);
+    g.fillStyle = '#efe9de'; g.font = '700 190px ' + SER; g.fillText('1706', 256, 672);
+    // the hanging sign: a painted cream board with dark lettering
+    board(560, 480, 340, 510, '#e9e4da'); g.strokeStyle = '#2a2420'; g.lineWidth = 12; g.strokeRect(572, 492, 316, 486);
+    g.fillStyle = '#211c19'; g.font = '92px ' + BL; g.fillText('The', 730, 640); fit('Cottage', '# ' + BL, 96, 270); g.fillText('Cottage', 730, 778); fit('Restaurant', '# ' + BL, 90, 280); g.fillText('Restaurant', 730, 910);
+    tSigns.needsUpdate = true;
+  }
+  drawSigns();
+  if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('120px "UnifrakturMaguntia"'), document.fonts.load('600 60px "Cormorant Garamond"')]).then(drawSigns, () => {});
 
   /* the cottage, in relief */
-  const U = { map: { value: tFacade }, dep: { value: tDepth }, fx: { value: tFx }, uT: { value: 0 }, uOpen: { value: 0 }, uNight: { value: D.night }, uGold: { value: D.gold }, uGust: { value: 0 }, uFront: { value: 1 } };
+  const U = { map: { value: tFacade }, dep: { value: tDepth }, fx: { value: tFx }, uT: { value: 0 }, uOpen: { value: 0 }, uNight: { value: D.night }, uGold: { value: D.gold }, uGust: { value: 0 }, uFront: { value: 1 }, matte: { value: tMatte }, signs: { value: tSigns }, haze: { value: C('#d3dcdd') } };
   const facade = new T.Mesh(new T.PlaneGeometry(W, H, small ? 160 : 260, small ? 100 : 160), new T.ShaderMaterial({ uniforms: U, transparent: true,
-    vertexShader: `uniform sampler2D dep;varying vec2 vUv;void main(){vUv=uv;vec3 p=position;float d=texture2D(dep,uv).r;p.z+=(d-.42)*1.8*step(.12,d);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-    fragmentShader: `uniform sampler2D map,dep,fx;uniform float uT,uOpen,uNight,uGold,uGust,uFront;varying vec2 vUv;
+    vertexShader: `uniform sampler2D dep;varying vec2 vUv;varying vec3 vW;void main(){vUv=uv;vec3 p=position;float d=texture2D(dep,uv).r;p.z+=(d-.42)*1.5*smoothstep(.05,.3,d);vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `uniform sampler2D map,dep,fx,matte,signs;
+      vec4 sg(vec2 u,vec4 r,vec4 a){vec2 l=(u-r.xz)/(r.yw-r.xz);if(l.x<0.||l.x>1.||l.y<0.||l.y>1.)return vec4(0.);return texture2D(signs,vec2((a.x+l.x*a.z)/2048.,1.-(a.y+(1.-l.y)*a.w)/1024.));}uniform vec3 haze;uniform float uT,uOpen,uNight,uGold,uGust,uFront;varying vec2 vUv;varying vec3 vW;
+      float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(12.9,78.2)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(12.9,78.2)))*43758.5),e=fract(sin(dot(i+vec2(1,1),vec2(12.9,78.2)))*43758.5);return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
       void main(){vec2 uv=vUv;
         if(uOpen>.02&&uv.x>${DOOR.u0}&&uv.x<${DOOR.u1}&&uv.y>${DOOR.v0}&&uv.y<${DOOR.v1})discard;
         vec4 m=texture2D(fx,uv);float lift=.35+.65*smoothstep(.3,.7,uv.y);
         uv+=vec2(sin(uT*1.5+uv.y*14.)*.0035+sin(uT*3.1+uv.x*30.)*.001,sin(uT*1.2+uv.x*12.)*.0015)*m.g*lift*(1.+uGust*3.);
-        float d=texture2D(dep,uv).r;if(d<.06)discard;
+        float d=texture2D(dep,uv).r;float mt=texture2D(matte,vUv).r;if(mt<.004)discard;
         vec3 c=texture2D(map,uv).rgb;
         { vec2 e=vec2(1./${small ? 1466 : 2560}.,0.);vec3 bl=(texture2D(map,uv+e.xy).rgb+texture2D(map,uv-e.xy).rgb+texture2D(map,uv+e.yx*1.62).rgb+texture2D(map,uv-e.yx*1.62).rgb)*.25;c=max(c+(c-bl)*.55,0.); } // a light unsharp mask
         
         float fl=.85+.15*sin(uT*7.+h(floor(uv*40.))*30.)*sin(uT*2.3+h(floor(uv*20.))*9.);
         
-        if(vUv.x<.16||vUv.x>.975||vUv.y<.035)discard;
-        float a=smoothstep(.16,.3,vUv.x)*smoothstep(.975,.86,vUv.x)*smoothstep(.035,.078,vUv.y)*smoothstep(.1,.26,d)*uFront;
+        { vec4 q=sg(vUv,vec4(${SIGN.main.join(',')}),vec4(0.,0.,2048.,456.));q+=sg(vUv,vec4(${SIGN.date.join(',')}),vec4(0.,480.,512.,251.));q+=sg(vUv,vec4(${SIGN.hang.join(',')}),vec4(560.,480.,340.,510.));c=mix(c,q.rgb,q.a); } // crisp signs
+        if(vUv.y<.035)discard;
+        // light it like the rest of the coast: low sun from the left, drifting cloud shadows, glints on the leaded glass
+        c*=vec3(1.01,1.,.985)*(.95+.09*smoothstep(.95,.1,vUv.x));
+        float cs=n2(vW.xy*.09+vec2(uT*.045,uT*.01))*.65+n2(vW.xy*.21-vec2(uT*.03,0.))*.35;c*=1.-.2*smoothstep(.48,.78,cs);
+        float glass=m.r*smoothstep(.12,.02,dot(c,vec3(.3,.59,.11)));float band=smoothstep(.022,0.,abs(fract(vUv.x*.55+vUv.y*.35-uT*.04)-.5));c+=glass*(vec3(.8,.85,.95)*band*.16+vec3(.35,.42,.5)*.025);
+        c=mix(c,haze,.03);
+        float a=mt*smoothstep(0.,.03,vUv.x)*smoothstep(1.,.985,vUv.x)*smoothstep(.035,.078,vUv.y)*uFront;
         gl_FragColor=linearToOutputTexel(vec4(c,a));}` }));
   facade.position.y = H / 2; scene.add(facade);
 
@@ -77,7 +119,7 @@
     g.fillStyle = '#5b5955'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 26000; i++) { const v = 70 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v - 2},${v - 5},.45)`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.5, 1 + Math.random() * 2.5); }
     // footway slabs nearest the cottage (top of the texture), kerb, then the road
-    const fw = h * .2; g.fillStyle = '#6c6760'; g.fillRect(0, 0, w, fw);
+    const fw = h * .2; g.fillStyle = '#77716c'; g.fillRect(0, 0, w, fw);
     g.strokeStyle = 'rgba(60,56,52,.55)'; g.lineWidth = 2; for (let x = 0; x < w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, fw); g.stroke(); } for (let y = 0; y < fw; y += 52) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     for (let i = 0; i < 5000; i++) { const v = 90 + Math.random() * 40 | 0; g.fillStyle = `rgba(${v},${v - 4},${v - 10},.35)`; g.fillRect(Math.random() * w, Math.random() * fw, 2, 2); }
     g.fillStyle = '#8a847a'; g.fillRect(0, fw, w, 10); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, fw + 10, w, 4);
@@ -96,8 +138,21 @@
   promTex.wrapT = T.RepeatWrapping; promTex.repeat.set(40, 4);
   const behind = new T.Mesh(new T.PlaneGeometry(240, 14.5), new T.MeshBasicMaterial({ map: promTex }));
   behind.rotation.x = -Math.PI / 2; behind.position.set(0, -.03, -15);
-  const under = new T.Mesh(new T.PlaneGeometry(240, 6.2), new T.MeshBasicMaterial({ map: roadTex, color: C('#77726b') })); // the footway carries on under the cottage
+  const under = new T.Mesh(new T.PlaneGeometry(240, 6.2), new T.MeshBasicMaterial({ map: roadTex, color: C('#9a938b') })); // the footway carries on under the cottage
   under.rotation.x = -Math.PI / 2; under.position.set(0, -.025, -4.8); scene.add(under); scene.add(behind);
+
+  /* the cottage sits on the street: a soft contact shadow along its foot */
+  const foot = new T.Mesh(new T.PlaneGeometry(W * 1.02, 1.6), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0x000000,
+    alphaMap: canvasTexEarly(8, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#000'); gr.addColorStop(.5, '#444'); gr.addColorStop(1, '#bbb'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }), opacity: .5 }));
+  foot.material.alphaMap.encoding = T.LinearEncoding; foot.rotation.x = -Math.PI / 2; foot.position.set(0, .015, .75); scene.add(foot);
+  /* cloud shadows drifting over the street, the promenade and the beach */
+  const CS = { uT: { value: 0 } };
+  const cloudShade = new T.Mesh(new T.PlaneGeometry(320, 110), new T.ShaderMaterial({ uniforms: CS, transparent: true, depthWrite: false,
+    blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor,
+    vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
+    fragmentShader: `uniform float uT;varying vec3 w;float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(12.9,78.2)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(12.9,78.2)))*43758.5),e=fract(sin(dot(i+vec2(1,1),vec2(12.9,78.2)))*43758.5);return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);}
+      void main(){float cs=n2(w.xz*.07+vec2(uT*.045,uT*.012))*.65+n2(w.xz*.17-vec2(uT*.03,0.))*.35;gl_FragColor=vec4(vec3(1.-.2*smoothstep(.48,.78,cs)),1.);}` }));
+  cloudShade.rotation.x = -Math.PI / 2; cloudShade.position.set(0, .03, -15); cloudShade.renderOrder = 2; scene.add(cloudShade);
 
   /* ---- the seaside: shingle, beach huts, the sea, boats, a lighthouse and the Downs ---- */
   const coast = new T.Group(); scene.add(coast);
@@ -149,6 +204,21 @@
     const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute([.4, 1.1, 0, .4, 7.6, 0, 3.4, 1.1, 0, .2, 1.1, 0, .2, 6, 0, -2.2, 1.1, 0], 3));
     b.add(new T.Mesh(sg, new T.MeshBasicMaterial({ color: C(sail), side: T.DoubleSide })));
     b.scale.setScalar(sc); b.position.set(x, 0, z); b.rotation.y = i % 2 ? .5 : -.4; b.userData = { ph: i * 1.7, x }; coast.add(b); boats.push(b); });
+  // people strolling along the promenade, one with a dog
+  const walkerTex = (coat, legs, hat, step) => canvasTexEarly(64, 160, (g, w, h) => {
+    g.fillStyle = legs; const sw = step ? 7 : -7; g.save(); g.translate(32, 104); g.rotate(sw * .03); g.fillRect(-9, 0, 7, 52); g.restore(); g.save(); g.translate(32, 104); g.rotate(-sw * .03); g.fillRect(2, 0, 7, 52); g.restore();
+    g.fillStyle = coat; g.beginPath(); g.moveTo(18, 44); g.lineTo(46, 44); g.lineTo(50, 108); g.lineTo(14, 108); g.closePath(); g.fill();
+    g.save(); g.translate(18, 50); g.rotate(-sw * .04); g.fillRect(-6, 0, 7, 46); g.restore(); g.save(); g.translate(46, 50); g.rotate(sw * .04); g.fillRect(-1, 0, 7, 46); g.restore();
+    g.fillStyle = '#e2b8a0'; g.beginPath(); g.arc(32, 30, 12, 0, 7); g.fill(); if (hat) { g.fillStyle = hat; g.beginPath(); g.arc(32, 26, 13, Math.PI, 0); g.fill(); g.fillRect(17, 24, 30, 4); }
+  });
+  const walkers = [];
+  [['#2f4b6e', '#2a2a2e', '#b33a32', -60, .9, -19.6], ['#8a3b33', '#33302d', null, -20, -1.1, -18.8], ['#d9c9a6', '#3a3a40', '#2e5a3e', 10, .8, -20.2], ['#3c6b5a', '#262628', null, 44, -.9, -19.2], ['#6a4d7a', '#2c2b30', '#e0c25a', -95, 1, -18.6], ['#c7d4dd', '#30343a', null, 78, -.85, -20]].forEach(([coat, legs, hat, x, v, z], i) => {
+    const t0 = walkerTex(coat, legs, hat, 0), t1 = walkerTex(coat, legs, hat, 1);
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: t0, transparent: true })); sp.scale.set(.72, 1.8, 1); sp.position.set(x, .9, z); sp.userData = { v, x, t0, t1, ph: i * 1.3 }; scene.add(sp); walkers.push(sp);
+    if (i === 1) { const dog = new T.Sprite(new T.SpriteMaterial({ map: canvasTexEarly(64, 40, (g) => { g.fillStyle = '#5a3d28'; g.fillRect(10, 12, 38, 14); g.beginPath(); g.arc(50, 12, 8, 0, 7); g.fill(); g.fillRect(12, 24, 5, 14); g.fillRect(40, 24, 5, 14); g.fillRect(4, 10, 8, 4); }), transparent: true }));
+      dog.scale.set(.75, .47, 1); dog.position.set(x - .9, .24, z + .1); dog.userData = { v, x: x - .9, ph: 9, dog: true }; scene.add(dog); walkers.push(dog); }
+  });
+
   // the South Downs and the headland, hazy in the distance
   const hillM = c => new T.MeshBasicMaterial({ color: C(c), fog: true });
   [[-340, -420, 260, 46, '#93a596'], [-120, -470, 220, 34, '#9fb0a2'], [260, -440, 300, 52, '#8fa293'], [460, -360, 200, 40, '#a3b2a5']].forEach(([x, z, w, h, c]) => {
@@ -156,7 +226,7 @@
   const sunGlow = (() => { const sp = new T.Sprite(new T.SpriteMaterial({ map: null, color: 0xfff0d2, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, opacity: .55 })); return sp; })();
 
   /* the doors: two leaves cut from the photo, hinged at the frame */
-  const dz = .06, dW = wx(DOOR.u1) - wx(DOOR.u0), dH = wy(DOOR.v1) - wy(DOOR.v0);
+  const dz = .34, dW = wx(DOOR.u1) - wx(DOOR.u0), dH = wy(DOOR.v1) - wy(DOOR.v0);
   function leaf(u0, u1, side) {
     const g = new T.PlaneGeometry(dW / 2, dH), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), DOOR.v0 + uv.getY(i) * (DOOR.v1 - DOOR.v0));
@@ -228,10 +298,24 @@
   // a Christmas wreath on the door until Boxing Day
   const mo = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', month: 'numeric' }).format(new Date()), dd = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric' }).format(new Date());
   if (mo === 12 && dd <= 26 || mo === 11 && dd >= 20) {
-    const wr = new T.Group(); wr.add(new T.Mesh(new T.TorusGeometry(.26, .09, 10, 28), new T.MeshBasicMaterial({ color: C('#2a5c3c') })));
-    for (let i = 0; i < 8; i++) { const b = new T.Mesh(new T.SphereGeometry(.035, 6, 4), new T.MeshBasicMaterial({ color: 0xc0392b })); const a = i / 8 * Math.PI * 2; b.position.set(Math.cos(a) * .27, Math.sin(a) * .27, .07); wr.add(b); }
-    const bow = new T.Mesh(new T.SphereGeometry(.08, 8, 6), new T.MeshBasicMaterial({ color: 0xa8231a })); bow.scale.set(1.6, .8, .6); bow.position.set(0, -.27, .08); wr.add(bow);
-    wr.position.set(-dW / 4, dH * .22, .05); rightLeaf.children[0].add(wr); wr.position.set(0, dH * .22, .05);
+    // a painted wreath: layered fir, pine cones, holly berries and a red velvet bow
+    const wreathTex = canvasTexEarly(512, 512, (g, w, h) => {
+      const cx = 256, cy = 240, R = 150;
+      for (let i = 0; i < 1400; i++) { const a = Math.random() * Math.PI * 2, r = R + (Math.random() - .5) * 80, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, l = 14 + Math.random() * 22, d = a + Math.PI / 2 + (Math.random() - .5) * 1.6;
+        const v = Math.random(); g.strokeStyle = v < .3 ? '#0f3a22' : v < .6 ? '#1a5233' : v < .85 ? '#2c6b44' : '#4f8a5c'; g.lineWidth = 3 + Math.random() * 3; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(d) * l, y + Math.sin(d) * l); g.stroke(); }
+      for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + .3, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R; g.fillStyle = '#6b4526'; g.beginPath(); g.ellipse(x, y, 11, 17, a, 0, 7); g.fill();
+        g.strokeStyle = '#3e2714'; g.lineWidth = 2; for (let k = -12; k < 14; k += 6) { g.beginPath(); g.moveTo(x - 9, y + k * .6); g.lineTo(x + 9, y + k * .6); g.stroke(); } }
+      for (let i = 0; i < 26; i++) { const a = Math.random() * Math.PI * 2, r = R + (Math.random() - .5) * 50, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        const gr = g.createRadialGradient(x - 3, y - 3, 1, x, y, 9); gr.addColorStop(0, '#ff8a7a'); gr.addColorStop(.35, '#d22a22'); gr.addColorStop(1, '#6e0d0b'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); }
+      // the bow
+      const bx = cx, by = cy + R - 6, bg = g.createLinearGradient(0, by - 50, 0, by + 70); bg.addColorStop(0, '#e2453a'); bg.addColorStop(.5, '#a61b16'); bg.addColorStop(1, '#5e0a08'); g.fillStyle = bg;
+      [-1, 1].forEach(sd => { g.beginPath(); g.moveTo(bx, by); g.bezierCurveTo(bx + sd * 30, by - 70, bx + sd * 110, by - 50, bx + sd * 92, by + 4); g.bezierCurveTo(bx + sd * 70, by + 30, bx + sd * 24, by + 18, bx, by); g.fill();
+        g.beginPath(); g.moveTo(bx, by + 6); g.lineTo(bx + sd * 46, by + 110); g.lineTo(bx + sd * 30, by + 104); g.lineTo(bx + sd * 22, by + 118); g.lineTo(bx + sd * 6, by + 14); g.fill(); });
+      g.fillStyle = '#7e1210'; g.beginPath(); g.ellipse(bx, by + 2, 20, 16, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,200,190,.35)'; g.beginPath(); g.ellipse(bx - 5, by - 4, 8, 5, -.4, 0, 7); g.fill();
+    });
+    const wr = new T.Mesh(new T.PlaneGeometry(.78, .78), new T.MeshBasicMaterial({ map: wreathTex, transparent: true, alphaTest: .05, side: T.DoubleSide }));
+    rightLeaf.children[0].add(wr); wr.position.set(0, dH * .2, .03);
   }
   // smoke from the chimney
   const smokeT = [1, 2, 3].map(i => L.load(`img/fx/smoke${i}.png`));
@@ -335,6 +419,9 @@
     veil.style.opacity = Math.min(1, Math.max(0, (cam.position.y - 27) / 8)).toFixed(3); veil.style.setProperty('--cx', (clock * 18 % 400) + 'px');
     bulbs.forEach(b => { b.material.opacity = (.55 + N * .45 + D.gold * .2) * (.7 + .3 * Math.sin(clock * 3 + b.userData.ph * 3)); });
     smoke.forEach(sp => { const u = sp.userData; u.t = (u.t + dt * .09) % 1; const q = u.t; sp.position.set(C0.x + q * 1.6 + Math.sin(clock * .6 + q * 5) * .25, C0.y + .9 + q * 4.2, C0.z + q * .6); const z = .8 + q * 3.2; sp.scale.set(z * .7, z * 1.2, 1); sp.material.opacity = Math.sin(q * Math.PI) * .35; });
+    CS.uT.value = clock;
+    walkers.forEach(w => { const u = w.userData; let x = u.x + clock * u.v; x = ((x + 130) % 260 + 260) % 260 - 130; w.position.x = x; const ph = clock * 3.2 + u.ph;
+      if (u.dog) { w.position.y = .24 + Math.abs(Math.sin(ph * 1.6)) * .05; w.scale.x = (u.v > 0 ? 1 : -1) * .75; } else { w.position.y = .9 + Math.abs(Math.sin(ph)) * .04; w.material.map = Math.sin(ph) > 0 ? u.t0 : u.t1; } });
     SU.uT.value = clock; boats.forEach(b => { const u = b.userData; b.position.y = Math.sin(clock * 1.1 + u.ph) * .25; b.rotation.z = Math.sin(clock * .9 + u.ph) * .06; b.position.x = u.x + Math.sin(clock * .05 + u.ph) * 6; });
     lamp.material.color.setScalar(.85 + .15 * Math.sin(clock * 2));
     gust *= Math.pow(.3, dt); U.uGust.value = gust;
