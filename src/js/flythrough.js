@@ -331,7 +331,7 @@
   cv.parentElement.addEventListener('pointerdown', () => { gust = 1; }, { passive: true });
 
   const SHOT = +(new URLSearchParams(location.search).get('shot') || -1); // for reviewing a single moment of the shot
-  const FLY = 8, OPEN = 2.6; let autoEnter = !rm && SHOT < 0, entered = false, scrolled = false, enterAt = 0, enterAmt = 0; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
+  const FLY = 8, OPEN = 2; let autoEnter = !rm && SHOT < 0, entered = false, scrolled = false, enterAt = 0, enterAmt = 0; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
   const replay = document.createElement('button'); replay.className = 'replay'; replay.textContent = 'Replay the flight';
  replay.hidden = true;
   replay.onclick = () => { t0 = performance.now(); document.documentElement.classList.remove('arrived'); replay.hidden = true; autoEnter = false; entered = false; enterAmt = 0; };
@@ -340,6 +340,15 @@
   new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) loop(); }).observe(cv);
   // play the flight again whenever the visitor comes back up to the opening
   const stageEl = document.getElementById('stage') || cv.parentElement; let away = false, replayAt = 0;
+  const easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  let glideId = 0;
+  function glideTo(y, ms) {
+    if (ICT.lenis) { ICT.lenis.scrollTo(y, { duration: ms / 1000, easing: easeIO }); return; }
+    const from = scrollY, id = ++glideId, t1 = performance.now();
+    const stop = () => { glideId++; };
+    addEventListener('touchstart', stop, { once: true, passive: true }); addEventListener('wheel', stop, { once: true, passive: true });
+    (function step(now) { if (id !== glideId) return; const k = Math.min(1, (now - t1) / ms); scrollTo({ top: from + (y - from) * easeIO(k), behavior: 'instant' }); if (k < 1) requestAnimationFrame(step); })(t1);
+  }
   function replayFlight() {
     t0 = replayAt = performance.now(); entered = false; scrolled = false; autoEnter = !rm && SHOT < 0;
     document.documentElement.classList.remove('arrived');
@@ -374,9 +383,10 @@
     }
     // once the doors are open: walk through the doorway and carry on down the page
     const o = ease(Math.min(1, Math.max(0, (s - FLY + .3) / OPEN))); U.uOpen.value = o;
-    if (o >= 1 && autoEnter && !entered && scrollY < 40) { entered = true; enterAt = now; }
-    if (entered && now - enterAt > 350 && !scrolled) { scrolled = true; const next = document.getElementById('cuisine');
-      if (next) { if (ICT.lenis) ICT.lenis.scrollTo(next, { offset: -64, duration: 1.8, easing: x => 1 - Math.pow(1 - x, 3) }); else next.scrollIntoView({ behavior: 'smooth' }); } }
+    { const zin = ease(Math.min(1, Math.max(0, (s - FLY + .2) / (OPEN + .6)))); // a slow, eased push-in through the opening
+      if (zin > 0) { const dc = new T.Vector3(wx(um), wy(DOOR.v0) + dH * .5, 0); cam.position.lerp(new T.Vector3(dc.x, dc.y + .25, 1.2), zin * .62); look.lerp(dc, zin * .7); } }
+    if (o >= .82 && autoEnter && !entered && scrollY < 40) { entered = true; enterAt = now; }
+    if (entered && !scrolled) { scrolled = true; const next = document.getElementById('cuisine'); if (next) glideTo(next.getBoundingClientRect().top + scrollY - 64, 1000); }
     cam.lookAt(look);
     inside.visible = o > .005;
     leftLeaf.rotation.y = o * 1.75; rightLeaf.rotation.y = -o * 1.75; // swing inwards
