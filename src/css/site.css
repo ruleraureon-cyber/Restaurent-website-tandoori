@@ -719,3 +719,32 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(194,122,68,.2)
 /* tighter rhythm: sections flow into one another */
 .band{padding-block:clamp(36px,4.2vw,64px)}
 .final{padding-block:clamp(56px,7vw,96px)}
+
+/* NAMES AND PRICES UNDER EVERY DISH */
+/* Our Cuisine: a caption bar under each photograph */
+.cg{display:flex;flex-direction:column}
+.cg img{flex:1 1 auto;min-height:0;height:0}
+.cg span{bottom:52px}
+.cg-dish{position:relative;z-index:2;flex:0 0 52px;display:flex;align-items:center;gap:10px;padding:0 18px;background:rgba(16,11,8,.94);border-top:1px solid rgba(201,164,92,.28);overflow:hidden}
+.cg-dish b{font:600 1.02rem/1.2 'Cormorant Garamond',serif;color:#f1e4cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cg-dish em{font-style:normal;color:var(--gold);font-weight:600;white-space:nowrap}
+.cg-dish i{font-style:normal;margin-left:auto;font-size:.8rem;color:#bda98b;white-space:nowrap}
+.cg-dish::after{content:"";position:absolute;left:0;top:0;height:1px;width:100%;background:linear-gradient(90deg,transparent,#e0a06a,transparent);transform:translateX(-100%);transition:transform 1s cubic-bezier(.2,.7,.2,1)}
+.cg:hover .cg-dish::after,.cg:focus-visible .cg-dish::after{transform:translateX(100%)}
+.cg-dish>*{transform:translateY(14px);opacity:0;transition:transform .8s cubic-bezier(.2,.7,.2,1),opacity .8s}
+.cg-dish.shown>*{transform:none;opacity:1}
+.cg-dish.shown>:nth-child(2){transition-delay:.12s}.cg-dish.shown>:nth-child(3){transition-delay:.24s}
+.cg:hover .cg-dish b{color:#fff}
+@media(max-width:760px){.cg-dish{flex-basis:46px;padding:0 12px;gap:8px}.cg span{bottom:46px}.cg-dish b{font-size:.92rem}.cg-dish i{display:none}}
+@media(prefers-reduced-motion:reduce){.cg-dish>*{transform:none;opacity:1}}
+
+/* Signature Dishes: a tag under each dish on the turntable */
+.sc-tags{position:absolute;pointer-events:none;overflow:visible}
+.sc-tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 14px 7px;border:1px solid rgba(201,164,92,.22);border-radius:999px;background:rgba(18,12,9,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#eadcc3;cursor:pointer;white-space:nowrap;transform-origin:50% 0;transition:border-color .5s,background .5s,box-shadow .5s,opacity .35s;will-change:transform}
+.sc-tag b{font:600 .95rem/1.15 'Cormorant Garamond',serif;letter-spacing:.01em}
+.sc-tag em{font-style:normal;font-size:.8rem;font-weight:600;color:var(--gold)}
+.sc-tag.on{border-color:rgba(224,160,106,.75);background:rgba(36,20,12,.86);box-shadow:0 0 0 1px rgba(224,160,106,.25),0 10px 30px -8px rgba(224,160,106,.45);animation:tagpop .6s cubic-bezier(.2,.9,.25,1.2)}
+.sc-tag.on b{color:#fff}
+.sc-tag:hover{border-color:rgba(224,160,106,.6)}
+@keyframes tagpop{0%{box-shadow:0 0 0 0 rgba(224,160,106,.6)}100%{box-shadow:0 0 0 1px rgba(224,160,106,.25),0 10px 30px -8px rgba(224,160,106,.45)}}
+.sc-flat .sc-tags{display:none}

@@ -59,6 +59,13 @@
       if (d.steam !== false) for (let s = 0; s < 5; s++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: smokeTex[s % 3], color: 0xfff6ea, transparent: true, opacity: 0, depthWrite: false })); sp.userData = { t: s / 7, x: (Math.random() - .5) * .9, sp: .1 + Math.random() * .06 }; g.add(sp); steam.push(sp); }
       ring.add(g); return { g, plane, mat, sh, glow, steam, ph: Math.random() * 6 };
     });
+    /* a name and price under every dish, riding round with the turntable */
+    const tagLayer = document.createElement('div'); tagLayer.className = 'sc-tags'; cv.after(tagLayer);
+    const tags = list.map((d, k) => { const b = document.createElement('button'); b.className = 'sc-tag'; b.type = 'button';
+      b.innerHTML = `<b>${esc(d.name)}</b>${d.item ? `<em>${money(d.item.price)}</em>` : ''}`; b.setAttribute('aria-label', `Show ${d.name}`);
+      b.onclick = () => { if (k === cur) { ICT.openDish && d.item && ICT.openDish(d.item.id); } else go(k); }; tagLayer.appendChild(b); return b; });
+    const placeTags = () => { tagLayer.style.left = cv.offsetLeft + 'px'; tagLayer.style.top = cv.offsetTop + 'px'; tagLayer.style.width = cv.offsetWidth + 'px'; tagLayer.style.height = cv.offsetHeight + 'px'; };
+    const pv = new T.Vector3();
     let rot = 0, target = 0, vel = 0, drag = null, tilt = { x: 0, y: 0 }, tt = { x: 0, y: 0 }, intro = rm ? 1 : 0;
     const angFor = k => -k / N * Math.PI * 2;
     function go(k, instant) {
@@ -66,7 +73,7 @@
       if (instant) rot = target;
     }
     function size() { const w = cv.clientWidth, h = cv.clientHeight; if (!w) return; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < 700 ? 40 : 30; cam.updateProjectionMatrix(); }
-    new ResizeObserver(size).observe(cv); size();
+    new ResizeObserver(() => { size(); placeTags(); }).observe(cv); size(); placeTags();
     cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, r: target, moved: 0 }; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', e => {
       const r = cv.getBoundingClientRect(); tt.x = ((e.clientX - r.left) / r.width - .5); tt.y = ((e.clientY - r.top) / r.height - .5);
@@ -102,6 +109,10 @@
         const c = .25 + f * .75; n.mat.color.setRGB(c, c * .96, c * .9); n.mat.opacity = .35 + f * .65;
         n.sh.material.opacity = .25 + f * .5; n.sh.scale.set(1 - bob * 1.5, 1, 1);
         n.glow.material.opacity = k === cur ? .18 + Math.sin(t * 1.7) * .04 : 0;
+        { pv.set(0, -.72, 0); n.g.localToWorld(pv); pv.project(cam); const W = tagLayer.clientWidth, H = tagLayer.clientHeight, tg = tags[k];
+          const x = (pv.x + 1) / 2 * W, y = (1 - pv.y) / 2 * H, sc = .62 + f * .45, edge = Math.min(1, Math.max(0, Math.min(x - 70, W - 70 - x) / 60)), op = Math.max(0, (front - .28) / .72) * e * edge;
+          tg.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,0) scale(${sc.toFixed(3)})`; tg.style.opacity = op.toFixed(3); tg.style.zIndex = Math.round(front * 100);
+          tg.style.pointerEvents = op > .25 ? 'auto' : 'none'; tg.tabIndex = op > .25 ? 0 : -1; if ((k === cur) !== tg.classList.contains('on')) tg.classList.toggle('on', k === cur); }
         n.steam.forEach(sp => { const u = sp.userData; u.t = (u.t + dt * u.sp * .55 * (rm ? 0 : 1)) % 1; const q = u.t; sp.position.set(u.x * (1 - q * .4) + Math.sin(t + u.x * 9) * .15 * q, .5 + q * 1.8, .1); const z = .35 + q * .9; sp.scale.set(z * .6, z * 1.5, 1); sp.material.rotation = Math.sin(t * .5 + u.x * 7) * .25; sp.material.opacity = Math.sin(q * Math.PI) * .32 * f; });
       });
       R.render(scene, cam);

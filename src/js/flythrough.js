@@ -1,6 +1,7 @@
-/* Opening scene: a drone shot of the cottage.
-   The camera starts high above Shoreham in the clouds, swoops down to a full view of the
-   cottage on the High Street, and the front doors swing open with warm light spilling out.
+/* Opening scene: a drone shot of the cottage on Shoreham's seafront.
+   The camera glides in from above the street, with the sea, the shingle, beach huts, boats,
+   a lighthouse and the Downs behind, settles on the front door, and the doors swing open.
+   The shot ends there: no view inside, the page moves straight on to the next section.
    Then it stays alive: the palm sways, clouds drift, gulls pass, the windows and wall lamps
    glow (more at dusk and night, following the real time in Shoreham), and the camera
    breathes and follows the pointer. The cottage is the restaurant's own photo, raised into
@@ -13,7 +14,7 @@
   if (!cv || !T) return fail();
   let R; try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' }); } catch (e) { return fail(); }
   R.outputEncoding = T.sRGBEncoding;
-  const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, .1, 400);
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 1, .1, 2000);
   const W = 16, H = W * 452 / 733; // the photo's proportions in world units
   const DOOR = { u0: .679, u1: .779, v0: .08, v1: .318 };
   const wx = u => (u - .5) * W, wy = v => v * H;
@@ -28,21 +29,22 @@
     return { night: e < -.05 ? 1 : e < .12 ? (.12 - e) / .17 : 0, gold: Math.max(0, 1 - Math.abs(e) / .45) };
   }
   const D = { night: 0, gold: 0 }; // the opening always matches the photo's real daylight (daylight() kept for reference)
-  const C = h => new T.Color(h);
-  const skyTop = C('#0e0c0b');
-  const skyHor = C('#2b211a');
-  scene.fog = new T.Fog(skyHor.clone(), 18, 80);
+  const C = h => new T.Color(h).convertSRGBToLinear(); // colours are written in sRGB, the renderer works in linear
+  const skyTop = C('#5f8fbf');
+  const skyHor = C('#dfe6e6');
+  const SUN = new T.Vector3(-.42, .16, -1).normalize();
+  scene.fog = new T.Fog(C('#d3dcdd'), 60, 420);
 
-  /* sky dome */
-  scene.add(new T.Mesh(new T.SphereGeometry(200, 32, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: skyTop }, hor: { value: skyHor }, night: { value: D.night } },
+  /* sky dome: a soft English-coast sky, brighter towards a low winter sun over the sea */
+  scene.add(new T.Mesh(new T.SphereGeometry(900, 48, 24), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: skyTop }, hor: { value: skyHor }, sun: { value: SUN } },
     vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform vec3 top,hor;uniform float night;varying vec3 v;float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,45.1)))*43758.5);}void main(){vec3 c=mix(hor,top,pow(max(v.y,0.),.6));vec3 q=floor(v*300.);c+=vec3(step(.997,h(q)))*night*smoothstep(.05,.4,v.y);gl_FragColor=vec4(c,1.);}' })));
+    fragmentShader: 'uniform vec3 top,hor,sun;varying vec3 v;void main(){float y=max(v.y,0.);vec3 c=mix(hor,top,pow(y,.55));float s=max(dot(v,sun),0.);c+=vec3(1.,.86,.66)*(pow(s,8.)*.35+pow(s,300.)*1.2);c=mix(c,hor*.97,smoothstep(.0,-.08,v.y));gl_FragColor=linearToOutputTexel(vec4(c,1.));}' })));
 
   /* textures */
   const L = new T.TextureLoader(); let pending = 3;
   const tex = (src, color) => { const t = L.load(src, () => { if (--pending === 0) begin(); }, undefined, () => { if (--pending === 0) begin(); }); if (color) t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t; };
-  const tFacade = tex('img/exterior.jpg', true), tDepth = tex('img/exterior-depth.png'), tFx = tex('img/exterior-fx.png');
+  const tFacade = tex(small ? 'img/exterior.jpg' : 'img/exterior-hd.jpg', true), tDepth = tex('img/exterior-depth.png'), tFx = tex('img/exterior-fx.png');
 
   /* the cottage, in relief */
   const U = { map: { value: tFacade }, dep: { value: tDepth }, fx: { value: tFx }, uT: { value: 0 }, uOpen: { value: 0 }, uNight: { value: D.night }, uGold: { value: D.gold }, uGust: { value: 0 }, uFront: { value: 1 } };
@@ -56,20 +58,100 @@
         uv+=vec2(sin(uT*1.5+uv.y*14.)*.0035+sin(uT*3.1+uv.x*30.)*.001,sin(uT*1.2+uv.x*12.)*.0015)*m.g*lift*(1.+uGust*3.);
         float d=texture2D(dep,uv).r;if(d<.06)discard;
         vec3 c=texture2D(map,uv).rgb;
+        { vec2 e=vec2(1./${small ? 1466 : 2560}.,0.);vec3 bl=(texture2D(map,uv+e.xy).rgb+texture2D(map,uv-e.xy).rgb+texture2D(map,uv+e.yx*1.62).rgb+texture2D(map,uv-e.yx*1.62).rgb)*.25;c=max(c+(c-bl)*.55,0.); } // a light unsharp mask
         
         float fl=.85+.15*sin(uT*7.+h(floor(uv*40.))*30.)*sin(uT*2.3+h(floor(uv*20.))*9.);
         
         if(vUv.x<.16||vUv.x>.975||vUv.y<.035)discard;
         float a=smoothstep(.16,.3,vUv.x)*smoothstep(.975,.86,vUv.x)*smoothstep(.035,.17,vUv.y)*smoothstep(.1,.26,d)*uFront;
-        gl_FragColor=vec4(c,a);}` }));
+        gl_FragColor=linearToOutputTexel(vec4(c,a));}` }));
   facade.position.y = H / 2; scene.add(facade);
 
+  const canvasTexEarly = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; t.wrapS = T.RepeatWrapping; return t; };
   /* the street in front, fading into the haze */
   const roadTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#6b6765'; g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 5000; i++) { const v = 80 + Math.random() * 60 | 0; g.fillStyle = `rgba(${v},${v - 4},${v - 8},.35)`; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1 + Math.random() * 2); }
     const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(100, 100); t.encoding = T.sRGBEncoding; return t; })();
-  const ground = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshBasicMaterial({ color: C('#0e0c0b'), fog: false }));
-  ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, 0); scene.add(ground);
+  /* the High Street: a paved footway, kerbs, tarmac with its markings, and street lamps */
+  const streetTex = canvasTexEarly(1024, 1024, (g, w, h) => {
+    g.fillStyle = '#5b5955'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26000; i++) { const v = 70 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v - 2},${v - 5},.45)`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.5, 1 + Math.random() * 2.5); }
+    // footway slabs nearest the cottage (top of the texture), kerb, then the road
+    const fw = h * .2; g.fillStyle = '#6c6760'; g.fillRect(0, 0, w, fw);
+    g.strokeStyle = 'rgba(60,56,52,.55)'; g.lineWidth = 2; for (let x = 0; x < w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, fw); g.stroke(); } for (let y = 0; y < fw; y += 52) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    for (let i = 0; i < 5000; i++) { const v = 90 + Math.random() * 40 | 0; g.fillStyle = `rgba(${v},${v - 4},${v - 10},.35)`; g.fillRect(Math.random() * w, Math.random() * fw, 2, 2); }
+    g.fillStyle = '#8a847a'; g.fillRect(0, fw, w, 10); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, fw + 10, w, 4);
+    g.fillStyle = '#d9b545'; g.fillRect(0, fw + 30, w, 7); g.fillRect(0, fw + 44, w, 7); // double yellow lines
+    g.fillStyle = '#e8e6e0'; for (let x = 0; x < w; x += 160) g.fillRect(x, h * .62, 90, 9); // the centre line
+  });
+  streetTex.repeat.set(10, 1); streetTex.wrapT = T.ClampToEdgeWrapping;
+  const ground = new T.Mesh(new T.PlaneGeometry(240, 18), new T.MeshBasicMaterial({ map: streetTex }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, 7.2); scene.add(ground); // the footway runs under the cottage's front
+  const far = new T.Mesh(new T.PlaneGeometry(240, 60), new T.MeshBasicMaterial({ map: roadTex, color: C('#8c877f') }));
+  far.rotation.x = -Math.PI / 2; far.position.set(0, -.03, 48); scene.add(far);
+  roadTex.repeat.set(60, 15);
+  const promTex = canvasTexEarly(512, 256, (g, w, h) => { g.fillStyle = '#c9c1b4'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { const v = 170 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v - 6},${v - 16},.4)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    g.strokeStyle = 'rgba(120,112,100,.4)'; g.lineWidth = 1.5; for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } });
+  promTex.wrapT = T.RepeatWrapping; promTex.repeat.set(40, 4);
+  const behind = new T.Mesh(new T.PlaneGeometry(240, 20), new T.MeshBasicMaterial({ map: promTex }));
+  behind.rotation.x = -Math.PI / 2; behind.position.set(0, -.03, -12.2); scene.add(behind);
+
+  /* ---- the seaside: shingle, beach huts, the sea, boats, a lighthouse and the Downs ---- */
+  const coast = new T.Group(); scene.add(coast);
+  const shingleTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#b9ab95'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 7000; i++) { const v = 140 + Math.random() * 90 | 0; g.fillStyle = `rgba(${v},${v - 10},${v - 26},.55)`; g.beginPath(); g.ellipse(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2.2, .8 + Math.random() * 1.4, Math.random() * 3, 0, 7); g.fill(); }
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(70, 8); t.encoding = T.sRGBEncoding; return t; })();
+  const shingle = new T.Mesh(new T.PlaneGeometry(400, 34, 1, 8), new T.MeshBasicMaterial({ map: shingleTex, color: C('#ffffff') }));
+  { const a = shingle.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, (a.getY(i) + 17) / 34 * -.9); }
+  shingle.rotation.x = -Math.PI / 2; shingle.position.set(0, .02, -39); coast.add(shingle);
+  // a promenade rail along the top of the beach
+  const rail = new T.Mesh(new T.BoxGeometry(400, .08, .08), new T.MeshBasicMaterial({ color: C('#e9eef0') })); rail.position.set(0, 1, -22.2); coast.add(rail);
+  for (let x = -120; x <= 120; x += 4) { const pst = new T.Mesh(new T.BoxGeometry(.08, 1, .08), rail.material); pst.position.set(x, .5, -22.2); coast.add(pst); }
+  // a row of beach huts in seaside colours
+  const hutCols = ['#e8b6b0', '#9cc7d6', '#f3e1a0', '#b9d8b4', '#f4f1ea', '#d8a7c7', '#a9bfe6', '#f2c49b'];
+  for (let i = 0; i < 26; i++) { const x = -78 + i * 6.2 + (i > 12 ? 10 : 0), col = hutCols[i % hutCols.length], hut = new T.Group();
+    const body = new T.Mesh(new T.BoxGeometry(3.2, 2.6, 2.6), new T.MeshBasicMaterial({ color: C(col) })); body.position.y = 1.3; hut.add(body);
+    const roof = new T.Mesh(new T.CylinderGeometry(.01, 2.35, 1.1, 4, 1), new T.MeshBasicMaterial({ color: C('#f7f4ee') })); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, .84); roof.position.y = 3.15; hut.add(roof);
+    const door = new T.Mesh(new T.PlaneGeometry(1.1, 1.8), new T.MeshBasicMaterial({ color: C(col).multiplyScalar(.72) })); door.position.set(0, 1.05, 1.31); hut.add(door);
+    hut.position.set(x, 0, -26); coast.add(hut); }
+  // the sea, moving, with the sun glittering on it
+  const SU = { uT: { value: 0 }, sun: { value: SUN }, deep: { value: C('#2f6378') }, shallow: { value: C('#5f9aa3') }, haze: { value: C('#d6dfdf') } };
+  const sea = new T.Mesh(new T.PlaneGeometry(1800, 900, small ? 120 : 220, small ? 60 : 110), new T.ShaderMaterial({ uniforms: SU,
+    vertexShader: `uniform float uT;varying vec3 wp;varying float wv;void main(){vec3 p=position;vec4 w=modelMatrix*vec4(p,1.);
+      float a=sin(w.x*.09+uT*.9)*.22+sin(w.z*.14-uT*1.3)*.28+sin((w.x+w.z)*.05+uT*.6)*.35;w.y+=a*smoothstep(-40.,-90.,w.z)+a*.35;wv=a;wp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `uniform float uT;uniform vec3 sun,deep,shallow,haze;varying vec3 wp;varying float wv;
+      float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      void main(){vec3 V=normalize(cameraPosition-wp);float d=length(cameraPosition-wp);
+        vec2 q=wp.xz*.35;float r=n(q+vec2(uT*.4,uT*.25))*.6+n(q*2.3-vec2(uT*.7,0.))*.4;
+        vec3 N=normalize(vec3((r-.5)*.5+wv*.08,1.,(n(q*1.7+uT*.3)-.5)*.5));
+        float fr=pow(1.-max(dot(N,V),0.),3.);vec3 c=mix(shallow,deep,smoothstep(-40.,-160.,wp.z));c=mix(c,haze*.92,fr*.55);
+        vec3 Rf=reflect(-V,N);float sp=pow(max(dot(Rf,sun),0.),180.)*2.2+pow(max(dot(Rf,sun),0.),18.)*.18;c+=vec3(1.,.93,.8)*sp;
+        float foam=smoothstep(.55,.95,n(vec2(wp.x*.25+uT*.2,uT*.5)))*smoothstep(-50.,-53.5,wp.z)*smoothstep(-60.,-55.,wp.z);c=mix(c,vec3(.95,.97,.96),foam*.75);
+        c=mix(c,haze,smoothstep(120.,620.,d));gl_FragColor=linearToOutputTexel(vec4(c,1.));}` }));
+  sea.rotation.x = -Math.PI / 2; sea.position.set(0, -.25, -500); coast.add(sea);
+  // a shingle breakwater and the lighthouse on it
+  const stoneM = new T.MeshBasicMaterial({ color: C('#8e8a80') });
+  const groyne = new T.Mesh(new T.BoxGeometry(3, .9, 46), stoneM); groyne.position.set(-62, .2, -74); coast.add(groyne);
+  const lh = new T.Group(); lh.position.set(-62, .6, -97); coast.add(lh);
+  const tower = new T.Mesh(new T.CylinderGeometry(1.1, 1.6, 11, 20), new T.MeshBasicMaterial({ color: C('#f5f3ee') })); tower.position.y = 5.5; lh.add(tower);
+  [2.2, 6.4].forEach(y => { const band = new T.Mesh(new T.CylinderGeometry(1.36 - y * .02, 1.42 - y * .02, 1.5, 20), new T.MeshBasicMaterial({ color: C('#b8352c') })); band.position.y = y; lh.add(band); });
+  const lamp = new T.Mesh(new T.CylinderGeometry(.8, .8, 1.3, 16), new T.MeshBasicMaterial({ color: C('#fff1c9') })); lamp.position.y = 11.6; lh.add(lamp);
+  const cap = new T.Mesh(new T.ConeGeometry(1.1, 1.2, 16), new T.MeshBasicMaterial({ color: C('#2c2f33') })); cap.position.y = 12.85; lh.add(cap);
+  // sailing boats and a fishing boat, bobbing
+  const boats = [];
+  [[-30, -120, 1.2, '#ffffff'], [24, -165, 1, '#f6efe2'], [70, -110, .9, '#ffffff'], [-95, -190, 1.3, '#fbe9d6'], [118, -240, 1.4, '#ffffff']].forEach(([x, z, sc, sail], i) => {
+    const b = new T.Group(); const hull = new T.Mesh(new T.BoxGeometry(5, .9, 1.6), new T.MeshBasicMaterial({ color: C(i % 2 ? '#24384f' : '#7b2f2a') })); hull.position.y = .3; b.add(hull);
+    const mast = new T.Mesh(new T.CylinderGeometry(.06, .06, 7.5), new T.MeshBasicMaterial({ color: C('#3a3a3a') })); mast.position.set(.3, 4, 0); b.add(mast);
+    const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute([.4, 1.1, 0, .4, 7.6, 0, 3.4, 1.1, 0, .2, 1.1, 0, .2, 6, 0, -2.2, 1.1, 0], 3));
+    b.add(new T.Mesh(sg, new T.MeshBasicMaterial({ color: C(sail), side: T.DoubleSide })));
+    b.scale.setScalar(sc); b.position.set(x, 0, z); b.rotation.y = i % 2 ? .5 : -.4; b.userData = { ph: i * 1.7, x }; coast.add(b); boats.push(b); });
+  // the South Downs and the headland, hazy in the distance
+  const hillM = c => new T.MeshBasicMaterial({ color: C(c), fog: true });
+  [[-340, -420, 260, 46, '#93a596'], [-120, -470, 220, 34, '#9fb0a2'], [260, -440, 300, 52, '#8fa293'], [460, -360, 200, 40, '#a3b2a5']].forEach(([x, z, w, h, c]) => {
+    const m = new T.Mesh(new T.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), hillM(c)); m.scale.set(w, h, 60); m.position.set(x, -2, z); coast.add(m); });
+  const sunGlow = (() => { const sp = new T.Sprite(new T.SpriteMaterial({ map: null, color: 0xfff0d2, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, opacity: .55 })); return sp; })();
 
   /* the doors: two leaves cut from the photo, hinged at the frame */
   const dz = .06, dW = wx(DOOR.u1) - wx(DOOR.u0), dH = wy(DOOR.v1) - wy(DOOR.v0);
@@ -82,11 +164,12 @@
   }
   const um = (DOOR.u0 + DOOR.u1) / 2, leftLeaf = leaf(DOOR.u0, um, 1), rightLeaf = leaf(um, DOOR.u1, -1);
   /* inside the doorway: the dining room, lit warm */
-  const inside = new T.Mesh(new T.PlaneGeometry(dW * 1.9, dH * 1.35), new T.MeshBasicMaterial({ color: C('#0e0805'), fog: false }));
-  inside.position.set(wx(um), wy(DOOR.v0) + dH * .62, -1.6); scene.add(inside);
-  inside.material.map = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 80, 2, 32, 80, 70); gr.addColorStop(0, '#4a2610'); gr.addColorStop(.6, '#1a0d06'); gr.addColorStop(1, '#0b0604'); g.fillStyle = gr; g.fillRect(0, 0, 64, 128); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; })(); inside.material.color = C('#ffffff');
+  const inside = new T.Mesh(new T.PlaneGeometry(dW * 1.02, dH * 1.01), new T.MeshBasicMaterial({ color: C('#060403'), fog: false }));
+  inside.position.set(wx(um), wy(DOOR.v0) + dH * .5, -1.6); inside.visible = false; scene.add(inside);
+  inside.position.z = -.25; // a dark doorway, nothing of the room beyond
   const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.4, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
   const glow = (col, s, x, y, z) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: soft, color: col, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); sp.scale.set(s, s, 1); sp.position.set(x, y, z); scene.add(sp); return sp; };
+  sunGlow.material.map = soft; sunGlow.scale.set(260, 260, 1); sunGlow.position.copy(SUN).multiplyScalar(700); scene.add(sunGlow);
   const doorGlow = glow(0xffa860, dW * 4.2, wx(um), wy(DOOR.v0) + dH * .55, -.4);
   const spill = new T.Mesh(new T.PlaneGeometry(dW * 2.6, 3.2), new T.MeshBasicMaterial({ map: soft, color: 0xffa860, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 }));
   spill.rotation.x = -Math.PI / 2; spill.position.set(wx(um), .02, 1.5);
@@ -128,22 +211,23 @@
   const neighbours = [];
   [[-30, 12, 5.8, '#ebe2d0'], [31, 13, 6.4, '#f1ece3'], [-46, 11, 5.2, '#d9cbb3'], [47, 12, 5.6, '#e4dccd']].forEach(([x, w, h, c]) => { const m = box(w, h, 7, x, h / 2, -4.2, shade(c, .78)); house.remove(m); scene.add(m); neighbours.push(m);
     const r = new T.Mesh(new T.CylinderGeometry(.01, w * .74, 7.4, 4, 1), new T.MeshBasicMaterial({ map: slateTex, color: shade('#ffffff', .7) })); r.rotation.y = Math.PI / 4; r.scale.set(1, .22, .62); r.position.set(x, h + .8, -4.2); scene.add(r); neighbours.push(r); });
-  const post = x => { const m = new T.Mesh(new T.CylinderGeometry(.07, .09, 4.2, 8), new T.MeshBasicMaterial({ color: shade('#1a1816', 1) })); m.position.set(x, 2.1, 3); scene.add(m); return m; };
+  const post0 = x => { const m = new T.Mesh(new T.CylinderGeometry(.07, .09, 4.2, 8), new T.MeshBasicMaterial({ color: shade('#1a1816', 1) })); m.position.set(x, 2.1, 3); scene.add(m); return m; };
+
+  // Victorian-style street lamps along the far side of the street
+  [-26, -12, 16, 30].forEach(x => { const pm = new T.MeshBasicMaterial({ color: C('#23262a') });
+    const pole = new T.Mesh(new T.CylinderGeometry(.08, .12, 4.4, 10), pm); pole.position.set(x, 2.2, 16.6); scene.add(pole);
+    const head = new T.Mesh(new T.CylinderGeometry(.22, .3, .5, 6), new T.MeshBasicMaterial({ color: C('#f3dfae') })); head.position.set(x, 4.6, 16.6); scene.add(head);
+    const hat = new T.Mesh(new T.ConeGeometry(.36, .3, 6), pm); hat.position.set(x, 5, 16.6); scene.add(hat); });
 
   /* ---- decorations ---- */
   const bulbs = [];
   const bulb = (x, y, z, col) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: soft, color: col, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); sp.scale.set(.32, .32, 1); sp.position.set(x, y, z); sp.userData.ph = Math.random() * 6; scene.add(sp); bulbs.push(sp); return sp; };
   for (let i = 0; i <= 34; i++) { const t = i / 34, x = B.x0 + .1 + t * (B.x1 - B.x0 - .2); bulb(x, B.y1 - .32 - Math.sin(t * Math.PI * 9) ** 2 * .22, .52, i % 2 ? 0xffd49a : 0xffb46a); }
   for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; bulb(wx(um) - Math.cos(a) * dW * .62, wy(DOOR.v1) + .1 + Math.sin(a) * .5, .45, 0xffe1b0); }
-  // planters either side of the door
-  [wx(DOOR.u0) - .55, wx(DOOR.u1) + .55].forEach(x => {
-    const pl = new T.Mesh(new T.BoxGeometry(.8, .55, .55), new T.MeshBasicMaterial({ color: C('#1a110a') })); pl.position.set(x, .28, .55); scene.add(pl);
-    for (let i = 0; i < 16; i++) { const f = new T.Mesh(new T.SphereGeometry(.09 + Math.random() * .05, 8, 6), new T.MeshBasicMaterial({ color: shade(['#c0392b', '#f3e7d0', '#8e44ad', '#e67e22', '#2f6d3a', '#2f6d3a'][i % 6], 1) })); f.position.set(x + (Math.random() - .5) * .62, .6 + Math.random() * .22, .55 + (Math.random() - .5) * .36); scene.add(f); }
-  });
   // a Christmas wreath on the door until Boxing Day
   const mo = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', month: 'numeric' }).format(new Date()), dd = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric' }).format(new Date());
   if (mo === 12 && dd <= 26 || mo === 11 && dd >= 20) {
-    const wr = new T.Group(); wr.add(new T.Mesh(new T.TorusGeometry(.26, .09, 10, 28), new T.MeshBasicMaterial({ color: C('#0c2a16') })));
+    const wr = new T.Group(); wr.add(new T.Mesh(new T.TorusGeometry(.26, .09, 10, 28), new T.MeshBasicMaterial({ color: C('#2a5c3c') })));
     for (let i = 0; i < 8; i++) { const b = new T.Mesh(new T.SphereGeometry(.035, 6, 4), new T.MeshBasicMaterial({ color: 0xc0392b })); const a = i / 8 * Math.PI * 2; b.position.set(Math.cos(a) * .27, Math.sin(a) * .27, .07); wr.add(b); }
     const bow = new T.Mesh(new T.SphereGeometry(.08, 8, 6), new T.MeshBasicMaterial({ color: 0xa8231a })); bow.scale.set(1.6, .8, .6); bow.position.set(0, -.27, .08); wr.add(bow);
     wr.position.set(-dW / 4, dH * .22, .05); rightLeaf.children[0].add(wr); wr.position.set(0, dH * .22, .05);
@@ -159,13 +243,13 @@
   const cloudCol = C('#ffffff').lerp(C('#f3b98a'), D.gold * .6).lerp(C('#3a405c'), D.night);
   const clouds = [];
   for (let i = 0; i < 22; i++) { const low = i < 13, sp = new T.Sprite(new T.SpriteMaterial({ map: cloudTex, color: cloudCol, transparent: true, depthWrite: false, fog: false, opacity: low ? .9 : .5 }));
-    const s = low ? 18 + Math.random() * 16 : 26 + Math.random() * 20; sp.scale.set(s, s * .5, 1);
-    sp.position.set((Math.random() - .5) * (low ? 46 : 120), low ? 18 + Math.random() * 14 : 22 + Math.random() * 18, low ? 6 + Math.random() * 30 : -40 - Math.random() * 60);
+    const s = low ? 70 + Math.random() * 60 : 90 + Math.random() * 80; sp.scale.set(s, s * .32, 1);
+    sp.position.set((Math.random() - .5) * 700, low ? 60 + Math.random() * 40 : 110 + Math.random() * 80, -250 - Math.random() * 450);
     sp.userData = { v: .3 + Math.random() * .6, low }; scene.add(sp); clouds.push(sp); }
 
   /* gulls */
-  const gullTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'); g.strokeStyle = 'rgba(30,28,32,.9)'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(4, 18); g.quadraticCurveTo(18, 4, 32, 18); g.quadraticCurveTo(46, 4, 60, 18); g.stroke(); return new T.CanvasTexture(c); })();
-  const gulls = D.night > .6 ? [] : [0, 1, 2].map(i => { const sp = new T.Sprite(new T.SpriteMaterial({ map: gullTex, transparent: true, depthWrite: false, fog: false })); sp.scale.set(.9 - i * .2, .45 - i * .1, 1); sp.userData = { y: 8 + i * 1.3, z: -2 - i * 4, sp: .9 + i * .3, ph: i * 7, h: .45 - i * .1 }; scene.add(sp); return sp; });
+  const gullTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d'); g.strokeStyle = 'rgba(52,56,62,.85)'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(4, 18); g.quadraticCurveTo(18, 4, 32, 18); g.quadraticCurveTo(46, 4, 60, 18); g.stroke(); return new T.CanvasTexture(c); })();
+  const gulls = D.night > .6 ? [] : [0, 1, 2, 3, 4].map(i => { const sp = new T.Sprite(new T.SpriteMaterial({ map: gullTex, transparent: true, depthWrite: false, fog: false })); sp.scale.set(.9 - i * .1, .45 - i * .06, 1); sp.userData = { y: 9 + i * 1.6, z: -6 - i * 6, sp: .8 + i * .25, ph: i * 7, h: .45 - i * .06 }; scene.add(sp); return sp; });
 
   /* the bottom of the shot melts into the page below (multiplies colour and alpha) */
   const melt = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true,
@@ -177,7 +261,7 @@
   /* camera: from the clouds to the full front view */
   function endPose() { // close on the front door and its sign
     const a = cam.aspect, x = wx(um);
-    if (a < 1) return { pos: new T.Vector3(x, 2.7, a < .8 ? 9.4 : 8.6), look: new T.Vector3(x, a < .8 ? .7 : 1.4, 0) };
+    if (a < 1) return { pos: new T.Vector3(x, 2.3, a < .8 ? 9.6 : 8.6), look: new T.Vector3(x, a < .8 ? 1.25 : 1.6, 0) };
     return { pos: new T.Vector3(x - .3, 2.6, 7.6), look: new T.Vector3(x - .3, 2.25, 0) };
   }
   const P = [new T.Vector3(-7, 34, 30), new T.Vector3(8, 22, 34), new T.Vector3(5, 9, 24)];
@@ -192,7 +276,8 @@
   addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
   cv.parentElement.addEventListener('pointerdown', () => { gust = 1; }, { passive: true });
 
-  const FLY = 8, OPEN = 2.6; let autoEnter = !rm, entered = false, scrolled = false, enterAt = 0, enterAmt = 0; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
+  const SHOT = +(new URLSearchParams(location.search).get('shot') || -1); // for reviewing a single moment of the shot
+  const FLY = 8, OPEN = 2.6; let autoEnter = !rm && SHOT < 0, entered = false, scrolled = false, enterAt = 0, enterAmt = 0; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
   const replay = document.createElement('button'); replay.className = 'replay'; replay.textContent = 'Replay the flight';
  replay.hidden = true;
   replay.onclick = () => { t0 = performance.now(); document.documentElement.classList.remove('arrived'); replay.hidden = true; autoEnter = false; entered = false; enterAmt = 0; };
@@ -204,12 +289,12 @@
   const look = new T.Vector3(), start = new T.Vector3(0, 1, 6);
   function tick(now) {
     const dt = Math.min((now - last) / 1000, .05); last = now; clock += rm ? 0 : dt; U.uT.value = clock;
-    const s = (now - t0) / 1000, k = ease(Math.min(1, s / FLY)), E = endPose();
+    const s = SHOT >= 0 ? SHOT : (now - t0) / 1000, k = ease(Math.min(1, s / FLY)), E = endPose();
     const CEN = new T.Vector3(1.2, 3.2, zc);
     // from a modest height down the street, gliding smoothly in to the front door
-    const P0 = new T.Vector3(.6, 11, 36), P1 = new T.Vector3(1.6, 8, 24), P2 = new T.Vector3(E.pos.x, E.pos.y + .8, E.pos.z + 7);
+    const P0 = new T.Vector3(-1.5, 8.5, 34), P1 = new T.Vector3(1.8, 6.2, 22), P2 = new T.Vector3(E.pos.x, E.pos.y + .8, E.pos.z + 7);
     cam.position.copy(bez(P0, P1, P2, E.pos, k));
-    look.copy(new T.Vector3(1.4, 3.6, 0)).lerp(E.look, k);
+    look.copy(new T.Vector3(1.4, 4.6, -6)).lerp(E.look, k);
     { const dx = cam.position.x - CEN.x, dz = cam.position.z - CEN.z, ct = dz / Math.max(.001, Math.hypot(dx, dz));
       const el = Math.atan2(cam.position.y - 4, Math.hypot(dx, dz)), ef = 1 - Math.min(1, Math.max(0, (el - .45) / .3));
       U.uFront.value = Math.min(1, Math.max(0, (ct - .62) / .26)) * ef; frontParts.forEach(m => { m.material.opacity = 1 - U.uFront.value; m.visible = U.uFront.value < .99; }); }
@@ -220,22 +305,21 @@
     // once the doors are open: walk through the doorway and carry on down the page
     const o = ease(Math.min(1, Math.max(0, (s - FLY + .3) / OPEN))); U.uOpen.value = o;
     if (o >= 1 && autoEnter && !entered && scrollY < 40) { entered = true; enterAt = now; }
-    if (entered && now - enterAt > 900 && !scrolled) { scrolled = true; const next = document.getElementById('cuisine');
+    if (entered && now - enterAt > 350 && !scrolled) { scrolled = true; const next = document.getElementById('cuisine');
       if (next) { if (ICT.lenis) ICT.lenis.scrollTo(next, { offset: -64, duration: 1.8, easing: x => 1 - Math.pow(1 - x, 3) }); else next.scrollIntoView({ behavior: 'smooth' }); } }
-    const want = entered && scrollY > 8 ? 1 : entered && now - enterAt < 2600 ? Math.min(1, (now - enterAt) / 1600) : 0;
-    enterAmt += (want - enterAmt) * Math.min(1, dt * 2.2);
-    if (enterAmt > .001) { const d = new T.Vector3(wx(um), wy(DOOR.v0) + dH * .48, -.8), e = enterAmt * enterAmt * (3 - 2 * enterAmt);
-      cam.position.lerp(d.clone().setZ(.6), e * .92); look.lerp(d, e); }
     cam.lookAt(look);
+    inside.visible = o > .005;
     leftLeaf.rotation.y = o * 1.75; rightLeaf.rotation.y = -o * 1.75; // swing inwards
-    doorGlow.material.opacity = o * .07 * (.92 + .08 * Math.sin(clock * 6)); spill.material.opacity = o * (.35 + D.night * .3);
+    doorGlow.material.opacity = o * .03; spill.material.opacity = 0;
     lamps.forEach((l, i) => { l.material.opacity = (.35 + D.night * .55 + D.gold * .2) * (.85 + .15 * Math.sin(clock * 5 + i * 2)); });
     if (o > .35 && !document.documentElement.classList.contains('arrived')) { document.documentElement.classList.add('arrived'); }
-    clouds.forEach(c => { c.position.x += c.userData.v * dt * (c.userData.low ? 1.4 : .5); if (c.position.x > 70) c.position.x = -70; c.material.opacity = c.userData.low ? .75 * Math.min(1, Math.max(0, (cam.position.y - 20) / 8)) : .45; });
-    gulls.forEach(g => { const u = g.userData, x = ((clock * u.sp + u.ph) % 30) - 15; g.position.set(x, u.y + Math.sin(clock * .7 + u.ph) * .4, u.z); g.scale.y = u.h * (.55 + .45 * Math.abs(Math.sin(clock * 4 + u.ph))); });
+    clouds.forEach(c => { c.position.x += c.userData.v * dt * 2; if (c.position.x > 380) c.position.x = -380; c.material.opacity = c.userData.low ? .7 : .5; });
+    gulls.forEach(g => { const u = g.userData, x = ((clock * u.sp + u.ph) % 60) - 30; g.position.set(x, u.y + Math.sin(clock * .7 + u.ph) * .4, u.z); g.scale.y = u.h * (.55 + .45 * Math.abs(Math.sin(clock * 4 + u.ph))); });
     veil.style.opacity = Math.min(1, Math.max(0, (cam.position.y - 27) / 8)).toFixed(3); veil.style.setProperty('--cx', (clock * 18 % 400) + 'px');
     bulbs.forEach(b => { b.material.opacity = (.55 + N * .45 + D.gold * .2) * (.7 + .3 * Math.sin(clock * 3 + b.userData.ph * 3)); });
     smoke.forEach(sp => { const u = sp.userData; u.t = (u.t + dt * .09) % 1; const q = u.t; sp.position.set(C0.x + q * 1.6 + Math.sin(clock * .6 + q * 5) * .25, C0.y + .9 + q * 4.2, C0.z + q * .6); const z = .8 + q * 3.2; sp.scale.set(z * .7, z * 1.2, 1); sp.material.opacity = Math.sin(q * Math.PI) * .35; });
+    SU.uT.value = clock; boats.forEach(b => { const u = b.userData; b.position.y = Math.sin(clock * 1.1 + u.ph) * .25; b.rotation.z = Math.sin(clock * .9 + u.ph) * .06; b.position.x = u.x + Math.sin(clock * .05 + u.ph) * 6; });
+    lamp.material.color.setScalar(.85 + .15 * Math.sin(clock * 2));
     gust *= Math.pow(.3, dt); U.uGust.value = gust;
     R.render(scene, cam);
     if (vis && !document.hidden) requestAnimationFrame(tick); else running = false;
