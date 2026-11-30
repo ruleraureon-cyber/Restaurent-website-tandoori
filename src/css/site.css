@@ -748,3 +748,12 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(194,122,68,.2)
 .sc-tag:hover{border-color:rgba(224,160,106,.6)}
 @keyframes tagpop{0%{box-shadow:0 0 0 0 rgba(224,160,106,.6)}100%{box-shadow:0 0 0 1px rgba(224,160,106,.25),0 10px 30px -8px rgba(224,160,106,.45)}}
 .sc-flat .sc-tags{display:none}
+
+/* THE OPENING'S GOLDEN HOUR, DOWN THE WHOLE PAGE */
+.sea-on body{background:#1a1418}
+.sea-on body::after{background:
+  radial-gradient(120% 70% at 72% 38%,rgba(255,150,80,.10),transparent 60%),
+  linear-gradient(180deg,rgba(28,16,20,.56) 0%,rgba(32,18,16,.4) 45%,rgba(26,15,17,.5) 75%,rgba(20,12,14,.6) 100%)}
+.sea-on .foot{background:rgba(22,13,14,.82)!important}
+.dish.dc{background:rgba(26,16,14,.66)!important}
+.sea-on .final.has-sea::after{background:linear-gradient(180deg,rgba(28,16,20,.4) 0%,transparent 22%,transparent 70%,rgba(22,12,14,.5) 100%),radial-gradient(70% 45% at 50% 42%,rgba(20,10,10,.32),transparent 70%)}
