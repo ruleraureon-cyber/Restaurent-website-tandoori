@@ -26,15 +26,15 @@ export default async function Home() {
     <>
       <section className="relative overflow-hidden border-b border-line">
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.55]" style={{ background: "radial-gradient(60% 80% at 85% 0%, var(--signal-soft), transparent 60%), radial-gradient(50% 60% at 0% 100%, var(--paper-2), transparent 70%)" }} />
-        <div className="wrap relative pb-14 pt-10 md:pb-20 md:pt-20">
-          <p className="eyebrow fade-up">{country === "GB" ? "United Kingdom" : "United States"} · independent shops & fashion brands</p>
-          <h1 className="display fade-up mt-4 max-w-4xl text-[52px] sm:text-[72px] md:text-[96px]" style={{ animationDelay: "60ms" }}>
+        <div className="wrap relative pb-12 pt-7 md:pb-20 md:pt-20">
+          <p className="eyebrow fade-up hidden sm:block">{country === "GB" ? "United Kingdom" : "United States"} · independent shops & fashion brands</p>
+          <h1 className="display fade-up mt-3 max-w-4xl text-[40px] sm:text-[72px] md:text-[96px]" style={{ animationDelay: "60ms" }}>
             Find it. <em className="text-signal">Then buy it</em> from the shop that makes it.
           </h1>
-          <p className="fade-up mt-5 max-w-xl text-[17px] text-ink-2" style={{ animationDelay: "120ms" }}>
+          <p className="fade-up mt-4 max-w-xl text-[15px] text-ink-2 sm:mt-5 sm:text-[17px]" style={{ animationDelay: "120ms" }}>
             Search clothing across local boutiques and online brands. We show you who has it, what it costs and how fast it can reach you, then send you straight to their website.
           </p>
-          <div className="fade-up mt-8 max-w-2xl" style={{ animationDelay: "180ms" }}><SearchBar trending={trending} country={country} /></div>
+          <div className="fade-up mt-6 max-w-2xl sm:mt-8" style={{ animationDelay: "180ms" }}><SearchBar trending={trending} country={country} /></div>
           <div className="fade-up mt-4 flex flex-wrap items-center gap-2" style={{ animationDelay: "240ms" }}>
             <span className="text-xs font-semibold text-muted">{trending.length ? "Trending:" : "Popular:"}</span>
             {popular.slice(0, 6).map((t) => <Link key={t} href={`/search?q=${encodeURIComponent(t)}`} className="chip">{t}</Link>)}
@@ -45,11 +45,11 @@ export default async function Home() {
       <div className="wrap">
         <section className="mt-12" aria-labelledby="cats">
           <h2 id="cats" className="eyebrow mb-4">Browse by category</h2>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-6">
             {categories.map((c) => (
-              <Link key={c.slug} href={`/search${CATEGORY_QUERY[c.slug] ?? `?q=${c.slug}`}`} className="card card-hover group flex items-center gap-3 p-3">
+              <Link key={c.slug} href={`/search${CATEGORY_QUERY[c.slug] ?? `?q=${c.slug}`}`} className="card card-hover group flex min-w-0 items-center gap-2.5 p-2.5 sm:gap-3 sm:p-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-paper-2 font-display text-lg text-ink transition-colors group-hover:bg-signal group-hover:text-white">{CATEGORY_GLYPH[c.slug] ?? c.name[0]}</span>
-                <span className="text-[13px] font-semibold leading-tight">{c.name}</span>
+                <span className="min-w-0 text-[13px] font-semibold leading-tight [overflow-wrap:anywhere]">{c.name}</span>
               </Link>
             ))}
           </div>

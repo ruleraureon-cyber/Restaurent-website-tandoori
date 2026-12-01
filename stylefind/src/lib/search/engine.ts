@@ -36,13 +36,15 @@ type MerchantRow = {
   price_tier: string | null; is_demo: boolean; approved_at: Date | null; domain: string | null; country: string; category_slugs: string[]; style_tags: string[];
 };
 
-async function loadMerchants(ids: string[]): Promise<Map<string, MerchantRow>> {
+/** Approved retailers that sell in, or confirm delivery to, the shopper's country. Enforced here for every engine. */
+async function loadMerchants(ids: string[], country: string): Promise<Map<string, MerchantRow>> {
   if (!ids.length) return new Map();
   const rows = await q<MerchantRow>(
     `SELECT m.id, m.slug, m.business_name, m.description, m.logo_url, m.merchant_type, m.price_tier, m.is_demo, m.approved_at, m.country,
             m.category_slugs, m.style_tags,
             (SELECT w.domain FROM merchant_websites w WHERE w.merchant_id = m.id AND w.verified_at IS NOT NULL ORDER BY w.is_primary DESC LIMIT 1) AS domain
-       FROM merchants m WHERE m.id = ANY($1::uuid[]) AND m.status = 'approved'`, [ids]);
+       FROM merchants m WHERE m.id = ANY($1::uuid[]) AND m.status = 'approved'
+        AND (m.country = $2 OR EXISTS (SELECT 1 FROM delivery_options d WHERE d.merchant_id = m.id AND d.country = $2 AND d.verified))`, [ids, country]);
   return new Map(rows.map((r) => [r.id, r]));
 }
 
@@ -204,7 +206,7 @@ export async function search(req: SearchRequest): Promise<SearchResponse> {
 
   const ids = [...byMerchant.keys()];
   const [merchants, stores, delivery, ratings, sponsors] = await Promise.all([
-    loadMerchants(ids), nearestStores(ids, loc), deliveryFor(ids, req.country), ratingsFor(ids), activeSponsors(req.country, parsed),
+    loadMerchants(ids, req.country), nearestStores(ids, loc), deliveryFor(ids, req.country), ratingsFor(ids), activeSponsors(req.country, parsed),
   ]);
 
   // 3. retailer-level filters

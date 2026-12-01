@@ -5,7 +5,7 @@
  */
 import crypto from "node:crypto";
 import { env } from "./env";
-import { one, q } from "./db";
+import { one, oneSystem, qSystem } from "./db";
 import { audit } from "./audit";
 
 export const stripeEnabled = () => !!env.stripeKey;
@@ -43,7 +43,7 @@ export async function createCheckout(merchantId: string, plan: "standard" | "pre
 
 export async function createPortal(merchantId: string) {
   if (!stripeEnabled()) throw new Error("Billing is not configured on this environment.");
-  const sub = await one<{ stripe_customer_id: string | null }>("SELECT stripe_customer_id FROM subscriptions WHERE merchant_id=$1 AND stripe_customer_id IS NOT NULL ORDER BY created_at DESC LIMIT 1", [merchantId]);
+  const sub = await oneSystem<{ stripe_customer_id: string | null }>("SELECT stripe_customer_id FROM subscriptions WHERE merchant_id=$1 AND stripe_customer_id IS NOT NULL ORDER BY created_at DESC LIMIT 1", [merchantId]);
   if (!sub?.stripe_customer_id) throw new Error("No billing account yet.");
   return (await stripe("billing_portal/sessions", { customer: sub.stripe_customer_id, return_url: `${env.appUrl}/merchant/billing` })).url as string;
 }
@@ -65,19 +65,19 @@ export async function handleStripeEvent(event: { type: string; data: { object: a
     const merchantId = o.metadata?.merchant_id ?? o.client_reference_id;
     const plan = o.metadata?.plan;
     if (!merchantId || !["standard", "premium"].includes(plan)) return;
-    await q(`INSERT INTO subscriptions (merchant_id, plan, currency, status, stripe_customer_id, stripe_subscription_id)
+    await qSystem(`INSERT INTO subscriptions (merchant_id, plan, currency, status, stripe_customer_id, stripe_subscription_id)
              VALUES ($1,$2,upper($3),'active',$4,$5) ON CONFLICT (stripe_subscription_id) DO UPDATE SET status='active', updated_at=now()`,
       [merchantId, plan, o.currency ?? "gbp", o.customer, o.subscription]);
-    await q("UPDATE merchants SET plan=$2 WHERE id=$1", [merchantId, plan]);
+    await qSystem("UPDATE merchants SET plan=$2 WHERE id=$1", [merchantId, plan]);
     await audit({ id: null, role: "system" }, "billing.subscribed", "merchant", merchantId, { plan });
   }
   if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
     const status = event.type.endsWith("deleted") ? "canceled" : o.status;
-    const row = await one<{ merchant_id: string; plan: string }>(
+    const row = await oneSystem<{ merchant_id: string; plan: string }>(
       `UPDATE subscriptions SET status=$2, current_period_end=to_timestamp($3), updated_at=now() WHERE stripe_subscription_id=$1 RETURNING merchant_id, plan`,
       [o.id, status, o.current_period_end ?? o.items?.data?.[0]?.current_period_end ?? null]);
     if (row) {
-      await q("UPDATE merchants SET plan = CASE WHEN $2 IN ('active','trialing','past_due') THEN $3 ELSE 'free' END WHERE id=$1", [row.merchant_id, status, row.plan]);
+      await qSystem("UPDATE merchants SET plan = CASE WHEN $2 IN ('active','trialing','past_due') THEN $3 ELSE 'free' END WHERE id=$1", [row.merchant_id, status, row.plan]);
       await audit({ id: null, role: "system" }, "billing.status", "merchant", row.merchant_id, { status });
     }
   }

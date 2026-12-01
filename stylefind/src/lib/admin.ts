@@ -1,5 +1,5 @@
 /* Administrator operations. Callers must have passed requireAdmin(); every action is audited. */
-import { one, q, tx } from "./db";
+import { one, q, qSystem, tx } from "./db";
 import { audit } from "./audit";
 import type { SessionUser } from "./auth";
 import { HttpError } from "./api";
@@ -98,7 +98,7 @@ export async function trustChecks() {
        FROM products p JOIN merchants mm ON mm.id = p.merchant_id, unnest(p.category_slugs) c JOIN med ON med.cat = c
       WHERE med.currency = p.currency AND p.price_minor > 0 AND p.price_minor < med.m * 0.15 AND p.visibility='visible' AND ('luxury' = ANY(p.category_slugs) OR mm.price_tier IN ('luxury','premium'))
       LIMIT 25`);
-  const failingSyncs = await q<{ business_name: string; kind: string; consecutive_failures: number; status: string }>(
+  const failingSyncs = await qSystem<{ business_name: string; kind: string; consecutive_failures: number; status: string }>(
     `SELECT m.business_name, i.kind, i.consecutive_failures, i.status FROM merchant_integrations i JOIN merchants m ON m.id=i.merchant_id
       WHERE i.consecutive_failures > 0 OR i.status='error' ORDER BY i.consecutive_failures DESC LIMIT 25`);
   const staleCatalogues = await q<{ business_name: string; last_synced_at: string }>(

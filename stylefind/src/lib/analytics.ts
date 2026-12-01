@@ -1,5 +1,5 @@
 /* Aggregated analytics. No customer identifiers are stored or reported. */
-import { one, q } from "./db";
+import { one, q, qSystem } from "./db";
 
 export const PLAN_DAYS: Record<string, number> = { free: 7, standard: 30, premium: 90 };
 
@@ -54,7 +54,7 @@ export async function platformAnalytics(days = 30) {
 
 /** Revenue recorded from Stripe subscriptions (webhook-synced). Not an estimate of referral income. */
 export async function revenueReport() {
-  return q<{ plan: string; currency: string; active: number; mrr_minor: number }>(
+  return qSystem<{ plan: string; currency: string; active: number; mrr_minor: number }>(
     `SELECT s.plan, s.currency, count(*)::int AS active, coalesce(sum(p.monthly_minor),0)::int AS mrr_minor
        FROM subscriptions s JOIN plans p ON p.code = s.plan AND p.currency = s.currency
       WHERE s.status IN ('active','trialing') GROUP BY 1,2 ORDER BY 1,2`);

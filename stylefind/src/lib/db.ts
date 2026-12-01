@@ -58,3 +58,14 @@ export async function hasPostgis(): Promise<boolean> {
   }
   return globalThis.__sfPostgis;
 }
+
+/**
+ * Queries that run as the trusted system role (bypassing per-user RLS scoping). Only call these
+ * after the caller has been authorised in code (admin checks, merchant ownership checks, webhooks).
+ */
+export async function qSystem<T extends QueryResultRow = QueryResultRow>(text: string, params: unknown[] = []): Promise<T[]> {
+  return tx({ role: "system" }, async (c) => (await c.query<T>(text, params as never[])).rows);
+}
+export async function oneSystem<T extends QueryResultRow = QueryResultRow>(text: string, params: unknown[] = []): Promise<T | null> {
+  return (await qSystem<T>(text, params))[0] ?? null;
+}

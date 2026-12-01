@@ -19,6 +19,7 @@ const csp = [
 /** @type {import("next").NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   reactStrictMode: true,
   serverExternalPackages: ["pg", "bcryptjs"],
   async headers() {

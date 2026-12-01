@@ -1,0 +1,40 @@
+# CI for STYLEFIND. GitHub only runs workflows from the repository root's .github/workflows/,
+# so copy this file there when STYLEFIND moves into its own repository (recommended).
+name: stylefind-ci
+on: { push: { paths: ["stylefind/**"] }, pull_request: { paths: ["stylefind/**"] } }
+defaults: { run: { working-directory: stylefind } }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_USER: stylefind, POSTGRES_PASSWORD: stylefind_dev, POSTGRES_DB: stylefind_dev }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+      meili:
+        image: getmeili/meilisearch:v1.11.3
+        env: { MEILI_MASTER_KEY: ci-master-key-1234567890 }
+        ports: ["7700:7700"]
+    env:
+      DATABASE_URL: postgres://stylefind:stylefind_dev@localhost:5432/stylefind_dev
+      TEST_DATABASE_URL: postgres://stylefind:stylefind_dev@localhost:5432/stylefind_test
+      MEILI_TEST_HOST: http://localhost:7700
+      MEILI_TEST_KEY: ci-master-key-1234567890
+      APP_ENV: development
+      APP_URL: http://localhost:3000
+      ALLOW_DEMO_DATA: "true"
+      ALLOW_PRIVATE_FEED_HOSTS: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: stylefind/package-lock.json }
+      - run: npm ci
+      - run: PGPASSWORD=stylefind_dev psql -h localhost -U stylefind -d stylefind_dev -c "CREATE DATABASE stylefind_test"
+      - run: echo "APP_ENCRYPTION_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")" >> $GITHUB_ENV
+      - run: npm run lint
+      - run: npm test
+      - run: npm run db:migrate && npm run admin:create -- admin@stylefind.test 'Admin-pass-2026!' super_admin && npm run db:seed-demo
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: (npm start &) && npx wait-on http://localhost:3000/api/health && npm run test:e2e

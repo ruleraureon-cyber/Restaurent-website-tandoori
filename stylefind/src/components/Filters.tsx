@@ -1,5 +1,6 @@
 "use client";
 /* Filter + sort controls; state lives in the URL so results are shareable and SEO-friendly. */
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "./Icon";
@@ -24,12 +25,13 @@ export function Filters({ facets, country }: { facets: Facets; country: "GB" | "
   const router = useRouter(); const sp = useSearchParams(); const path = usePathname();
   const [open, setOpen] = useState(false);
   const cur = (k: string) => sp.getAll(k);
+  /** href that toggles a value: chips are real links, so they work before hydration and without JS. */
   const set = (k: string, v: string | null, multi = false) => {
     const n = new URLSearchParams(sp);
     if (multi && v) { const all = n.getAll(k); n.delete(k); (all.includes(v) ? all.filter((x) => x !== v) : [...all, v]).forEach((x) => n.append(k, x)); }
     else if (v == null || v === "" || n.get(k) === v) n.delete(k); else n.set(k, v);
     n.delete("page");
-    router.push(`${path}?${n}`, { scroll: false });
+    return `${path}?${n}`;
   };
   const sym = country === "GB" ? "£" : "$";
   const activeCount = ["type", "gender", "cat", "brand", "colour", "size", "min", "max", "delivery", "stock"].reduce((n, k) => n + sp.getAll(k).length, 0);
@@ -38,18 +40,18 @@ export function Filters({ facets, country }: { facets: Facets; country: "GB" | "
     <div className="grid gap-6">
       <Group title="Shop type">
         {[["physical", "Physical stores"], ["online", "Online only"], ["hybrid", "Physical + online"]].map(([v, l]) => (
-          <Toggle key={v} on={cur("type").includes(v)} onClick={() => set("type", v, true)} label={l} count={facets.merchantTypes[v]} />
+          <Toggle key={v} on={cur("type").includes(v)} href={set("type", v, true)} label={l} count={facets.merchantTypes[v]} />
         ))}
       </Group>
       <Group title="Department">
-        {[["men", "Men's"], ["women", "Women's"], ["kids", "Kids"]].map(([v, l]) => <Toggle key={v} on={sp.get("gender") === v} onClick={() => set("gender", v)} label={l} />)}
-        {[["shoes", "Shoes"], ["accessories", "Accessories"]].map(([v, l]) => <Toggle key={v} on={cur("cat").includes(v)} onClick={() => set("cat", v, true)} label={l} />)}
+        {[["men", "Men's"], ["women", "Women's"], ["kids", "Kids"]].map(([v, l]) => <Toggle key={v} on={sp.get("gender") === v} href={set("gender", v)} label={l} />)}
+        {[["shoes", "Shoes"], ["accessories", "Accessories"]].map(([v, l]) => <Toggle key={v} on={cur("cat").includes(v)} href={set("cat", v, true)} label={l} />)}
       </Group>
       <Group title="Delivery & collection">
-        <Toggle on={sp.get("delivery") === "any_verified"} onClick={() => set("delivery", "any_verified")} label="Verified delivery to you" />
-        <Toggle on={sp.get("delivery") === "next_day"} onClick={() => set("delivery", "next_day")} label="Next-day delivery" />
-        <Toggle on={sp.get("delivery") === "collection"} onClick={() => set("delivery", "collection")} label="Store collection" />
-        <Toggle on={sp.get("stock") === "1"} onClick={() => set("stock", "1")} label="In stock (per retailer feed)" />
+        <Toggle on={sp.get("delivery") === "any_verified"} href={set("delivery", "any_verified")} label="Verified delivery to you" />
+        <Toggle on={sp.get("delivery") === "next_day"} href={set("delivery", "next_day")} label="Next-day delivery" />
+        <Toggle on={sp.get("delivery") === "collection"} href={set("delivery", "collection")} label="Store collection" />
+        <Toggle on={sp.get("stock") === "1"} href={set("stock", "1")} label="In stock (per retailer feed)" />
       </Group>
       <Group title={`Price (${sym})`}>
         <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const n = new URLSearchParams(sp);
@@ -60,9 +62,9 @@ export function Filters({ facets, country }: { facets: Facets; country: "GB" | "
           <button className="btn btn-ghost btn-sm">Apply</button>
         </form>
       </Group>
-      {facets.colours.length > 0 && <Group title="Colour">{facets.colours.map((c) => <Toggle key={c.name} on={sp.get("colour") === c.name} onClick={() => set("colour", c.name)} label={c.name} count={c.count} />)}</Group>}
-      {facets.sizes.length > 0 && <Group title="Size">{facets.sizes.map((c) => <Toggle key={c.name} on={sp.get("size") === c.name} onClick={() => set("size", c.name)} label={c.name} />)}</Group>}
-      {facets.brands.length > 0 && <Group title="Brand">{facets.brands.map((c) => <Toggle key={c.name} on={sp.get("brand") === c.name} onClick={() => set("brand", c.name)} label={c.name} count={c.count} />)}</Group>}
+      {facets.colours.length > 0 && <Group title="Colour">{facets.colours.map((c) => <Toggle key={c.name} on={sp.get("colour") === c.name} href={set("colour", c.name)} label={c.name[0].toUpperCase() + c.name.slice(1)} count={c.count} />)}</Group>}
+      {facets.sizes.length > 0 && <Group title="Size">{facets.sizes.map((c) => <Toggle key={c.name} on={sp.get("size") === c.name} href={set("size", c.name)} label={c.name} />)}</Group>}
+      {facets.brands.length > 0 && <Group title="Brand">{facets.brands.map((c) => <Toggle key={c.name} on={sp.get("brand") === c.name} href={set("brand", c.name)} label={c.name} count={c.count} />)}</Group>}
       {activeCount > 0 && <button className="btn-link text-sm" onClick={() => { const n = new URLSearchParams(); if (sp.get("q")) n.set("q", sp.get("q")!); router.push(`${path}?${n}`); }}>Clear all filters</button>}
     </div>
   );
@@ -86,6 +88,6 @@ export function Filters({ facets, country }: { facets: Facets; country: "GB" | "
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return <fieldset><legend className="eyebrow mb-2">{title}</legend><div className="flex flex-wrap gap-1.5">{children}</div></fieldset>;
 }
-function Toggle({ on, onClick, label, count }: { on: boolean; onClick: () => void; label: string; count?: number }) {
-  return <button type="button" aria-pressed={on} onClick={onClick} className={`chip capitalize ${on ? "chip-active" : ""}`}>{on && <Icon name="check" size={13} />}{label}{count != null && <span className="text-[11px] opacity-60">{count}</span>}</button>;
+function Toggle({ on, href, label, count }: { on: boolean; href: string; label: string; count?: number }) {
+  return <Link href={href} scroll={false} prefetch={false} role="button" aria-pressed={on} className={`chip ${on ? "chip-active" : ""}`}>{on && <Icon name="check" size={13} />}{label}{count != null && <span className="text-[11px] opacity-60">{count}</span>}</Link>;
 }

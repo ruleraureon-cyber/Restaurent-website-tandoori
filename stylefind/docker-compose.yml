@@ -1,0 +1,32 @@
+# Local / self-hosted stack: PostgreSQL with PostGIS, Meilisearch, the app and the sync worker.
+#   cp .env.example .env   (fill APP_ENCRYPTION_KEY, MEILI_MASTER_KEY)
+#   docker compose up -d db meili && docker compose run --rm app npx tsx scripts/migrate.ts && docker compose up -d
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment: { POSTGRES_USER: stylefind, POSTGRES_PASSWORD: stylefind_dev, POSTGRES_DB: stylefind }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["5432:5432"]
+  meili:
+    image: getmeili/meilisearch:v1.11.3
+    environment: { MEILI_MASTER_KEY: "${MEILI_MASTER_KEY:-change-me-to-a-long-random-key}", MEILI_NO_ANALYTICS: "true", MEILI_ENV: production }
+    volumes: [meili:/meili_data]
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://stylefind:stylefind_dev@db:5432/stylefind
+      MEILI_HOST: http://meili:7700
+      MEILI_API_KEY: "${MEILI_MASTER_KEY:-change-me-to-a-long-random-key}"
+    ports: ["3000:3000"]
+    depends_on: [db, meili]
+  worker:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://stylefind:stylefind_dev@db:5432/stylefind
+      MEILI_HOST: http://meili:7700
+      MEILI_API_KEY: "${MEILI_MASTER_KEY:-change-me-to-a-long-random-key}"
+    command: ["npx", "tsx", "scripts/sync-worker.ts"]
+    depends_on: [db, meili]
+volumes: { pgdata: {}, meili: {} }

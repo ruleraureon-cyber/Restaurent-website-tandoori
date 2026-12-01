@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { one, q } from "@/lib/db";
+import { one, q, qSystem } from "@/lib/db";
 import { ActionButton, JsonForm } from "@/components/JsonForm";
 
 export default async function MerchantDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -12,7 +12,7 @@ export default async function MerchantDetail({ params }: { params: Promise<{ id:
     q<any>("SELECT * FROM merchant_websites WHERE merchant_id=$1", [id]),
     q<any>("SELECT name, city, postal_code, geocode_source FROM store_locations WHERE merchant_id=$1", [id]),
     q<any>("SELECT u.email, u.display_name, mm.role, u.status FROM merchant_members mm JOIN users u ON u.id=mm.user_id WHERE mm.merchant_id=$1", [id]),
-    q<any>("SELECT i.id, i.kind, i.feed_url, i.status, i.consecutive_failures, i.last_synced_at FROM merchant_integrations i WHERE merchant_id=$1", [id]),
+    qSystem<any>("SELECT i.id, i.kind, i.feed_url, i.status, i.consecutive_failures, i.last_synced_at FROM merchant_integrations i WHERE merchant_id=$1", [id]),
     q<any>("SELECT kind, country, min_days, max_days, verified FROM delivery_options WHERE merchant_id=$1", [id]),
     q<any>("SELECT action, actor_role, created_at, details FROM audit_logs WHERE target_type='merchant' AND target_id=$1 ORDER BY created_at DESC LIMIT 20", [id]),
     q<any>("SELECT reason, details, status, created_at FROM listing_reports WHERE merchant_id=$1 ORDER BY created_at DESC LIMIT 10", [id]),

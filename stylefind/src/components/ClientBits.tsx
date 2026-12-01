@@ -18,9 +18,9 @@ export function CookieNotice() {
   useEffect(() => { try { setShow(!localStorage.getItem("sf_cookie_ack")); } catch { /* storage blocked */ } }, []);
   if (!show) return null;
   return (
-    <div role="region" aria-label="Cookie notice" className="fade-up fixed inset-x-3 bottom-20 z-50 mx-auto max-w-xl rounded-2xl border border-line bg-card p-4 shadow-[var(--shadow-2)] md:bottom-6">
-      <p className="text-sm">We use only essential cookies (sign-in, your country and the location you choose). No advertising or tracking cookies. <Link href="/legal/cookies" className="btn-link">Cookie policy</Link></p>
-      <div className="mt-3 flex justify-end"><button className="btn btn-primary btn-sm" onClick={() => { try { localStorage.setItem("sf_cookie_ack", "1"); } catch {} setShow(false); }}>OK</button></div>
+    <div role="region" aria-label="Cookie notice" className="fade-up fixed inset-x-3 bottom-[calc(72px+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 shadow-[var(--shadow-2)] md:bottom-6">
+      <p className="text-xs sm:text-sm">Essential cookies only: no ads or tracking. <Link href="/legal/cookies" className="btn-link">Details</Link></p>
+      <div className="ml-auto shrink-0"><button className="btn btn-primary btn-sm" onClick={() => { try { localStorage.setItem("sf_cookie_ack", "1"); } catch {} setShow(false); }}>OK</button></div>
     </div>
   );
 }

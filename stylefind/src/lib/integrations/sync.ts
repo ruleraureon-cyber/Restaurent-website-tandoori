@@ -5,7 +5,7 @@
  * the integration after repeated errors. Product URLs must stay on the merchant's verified domain.
  */
 import type { PoolClient } from "pg";
-import { one, tx } from "../db";
+import { oneSystem, tx } from "../db";
 import { decryptSecret } from "../crypto";
 import { reindexMerchant } from "../search/meili";
 import { clearBrandCache } from "../search/engine";
@@ -156,5 +156,5 @@ export async function runDueSyncs(max = 10): Promise<SyncSummary[]> {
 }
 
 export async function latestRun(integrationId: string) {
-  return one("SELECT * FROM sync_runs WHERE integration_id = $1 ORDER BY started_at DESC LIMIT 1", [integrationId]);
+  return oneSystem("SELECT * FROM sync_runs WHERE integration_id = $1 ORDER BY started_at DESC LIMIT 1", [integrationId]);
 }
