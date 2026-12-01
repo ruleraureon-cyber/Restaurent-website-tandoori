@@ -1,0 +1,45 @@
+{
+  "name": "stylefind",
+  "version": "0.1.0",
+  "private": true,
+  "description": "STYLEFIND: location-aware fashion retailer discovery for the UK and USA",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p ${PORT:-3000}",
+    "lint": "tsc --noEmit",
+    "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
+    "db:seed-demo": "tsx --env-file-if-exists=.env.local scripts/seed-demo.ts",
+    "admin:create": "tsx --env-file-if-exists=.env.local scripts/create-admin.ts",
+    "search:reindex": "tsx --env-file-if-exists=.env.local scripts/reindex.ts",
+    "worker:sync": "tsx --env-file-if-exists=.env.local scripts/sync-worker.ts",
+    "icons": "node scripts/make-icons.cjs",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/run.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
+    "bcryptjs": "^3.0.3",
+    "next": "^15.5.29",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "5.9",
+    "vitest": "^5.1.2"
+  }
+}
