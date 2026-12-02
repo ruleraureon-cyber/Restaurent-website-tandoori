@@ -324,7 +324,7 @@
   function shotPath() {
     const key = cam.aspect.toFixed(3); if (key === pathKey) return pathCache;
     const F = fullPose(), Z = doorPose();
-    const cam1 = new T.CatmullRomCurve3([new T.Vector3(F.pos.x - .6, F.pos.y + Math.max(10, F.pos.z * .57), F.pos.z + Math.max(56, F.pos.z * 3.2)), new T.Vector3(F.pos.x - .2, F.pos.y + Math.max(3, F.pos.z * .17), F.pos.z + Math.max(18, F.pos.z)), F.pos.clone(), Z.pos.clone()], false, 'centripetal'); // straight in from high over the coast road; further out on tall screens so the sweep feels the same
+    const cam1 = new T.CatmullRomCurve3([new T.Vector3(F.pos.x - .4, F.pos.y + Math.max(6, F.pos.z * .34), F.pos.z + Math.max(26, F.pos.z * 1.5)), new T.Vector3(F.pos.x - .15, F.pos.y + Math.max(2.5, F.pos.z * .14), F.pos.z + Math.max(9, F.pos.z * .5)), F.pos.clone(), Z.pos.clone()], false, 'centripetal'); // straight in from high over the coast road; further out on tall screens so the sweep feels the same
     const look1 = new T.CatmullRomCurve3([new T.Vector3(F.look.x, F.look.y + .3, -6), new T.Vector3(F.look.x, F.look.y + .1, -2.5), F.look.clone(), Z.look.clone()], false, 'centripetal');
     const L = cam1.getLengths(300), uF = L[200] / L[300]; // the full view is the third of the four points: t = 2/3
     // how close the camera is to what it looks at, along the path; the log of that is how 'zoomed in' it feels
@@ -346,7 +346,7 @@
   }
   function doorPose() { // right into the dark doorway
     const dc = new T.Vector3(wx(um), wy(DOOR.v0) + dH * .5, 0);
-    return { pos: new T.Vector3(dc.x, dc.y + .2, 1.9), look: new T.Vector3(dc.x, dc.y, -1) };
+    return { pos: new T.Vector3(dc.x, dc.y + .2, 3.4), look: new T.Vector3(dc.x, dc.y, -1) }; // the open doorway fills the view
   }
   function endPose() { // close on the front door and its sign
     const a = cam.aspect, x = wx(um);
@@ -366,7 +366,7 @@
   cv.parentElement.addEventListener('pointerdown', () => { gust = 1; }, { passive: true });
 
   const SHOT = +(new URLSearchParams(location.search).get('shot') || -1); // for reviewing a single moment of the shot
-  const SHOT_T = 7, T_FULL = .6, OPEN = 1.8, FLY = SHOT_T * T_FULL, HOLD = 0; /* 7s in all, at an even zoom pace; the full view comes about halfway */ let autoEnter = !rm && SHOT < 0, entered = false, scrolled = false, enterAt = 0, enterAmt = 0; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
+  const SHOT_T = 6.5, T_FULL = .6, OPEN = 1.8, FLY = SHOT_T * T_FULL, HOLD = 0; /* 6.5s in all, at a calm, even zoom pace */ let autoEnter = !rm && SHOT < 0, entered = false, scrolled = false, enterAt = 0, enterAmt = 0; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
   const replay = document.createElement('button'); replay.className = 'replay'; replay.textContent = 'Replay the flight';
  replay.hidden = true;
   replay.onclick = () => { t0 = performance.now(); document.documentElement.classList.remove('arrived'); replay.hidden = true; autoEnter = false; entered = false; enterAmt = 0; };
