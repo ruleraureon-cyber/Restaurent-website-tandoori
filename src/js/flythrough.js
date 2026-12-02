@@ -319,6 +319,22 @@
     const d = Math.max(halfW / (th * a), halfH / th), lk = new T.Vector3(.15, 4.3, 0);
     return { pos: new T.Vector3(.15, lk.y + d * .085, d), look: lk };
   }
+  // the camera path and the aim path, rebuilt only when the screen shape changes
+  const CEN = new T.Vector3(1.2, 3.2, zc); let pathKey = '', pathCache = null;
+  function shotPath() {
+    const key = cam.aspect.toFixed(3); if (key === pathKey) return pathCache;
+    const F = fullPose(), Z = doorPose();
+    const cam1 = new T.CatmullRomCurve3([new T.Vector3(-2, F.pos.y + 4, F.pos.z + 22), new T.Vector3(1.2, F.pos.y + 1.6, F.pos.z + 9), F.pos.clone(), Z.pos.clone()], false, 'centripetal');
+    const look1 = new T.CatmullRomCurve3([new T.Vector3(1.4, 4.6, -6), new T.Vector3(.8, 4.45, -2.5), F.look.clone(), Z.look.clone()], false, 'centripetal');
+    const L = cam1.getLengths(300), uF = L[200] / L[300]; // the full view is the third of the four points: t = 2/3
+    pathKey = key; pathCache = { cam: cam1, look: look1, uF }; return pathCache;
+  }
+  // time -> position along the path: eases in and out, slows (but never stops) while passing the full view
+  function shotU(t, uF) {
+    const vJ = .42; // speed at the full view, relative to the average: slow enough to take it in, never a pause
+    const herm = (x, p0, p1, m0, m1, h) => { const x2 = x * x, x3 = x2 * x; return (2 * x3 - 3 * x2 + 1) * p0 + (x3 - 2 * x2 + x) * h * m0 + (-2 * x3 + 3 * x2) * p1 + (x3 - x2) * h * m1; };
+    return t < T_FULL ? herm(t / T_FULL, 0, uF, 0, vJ, T_FULL) : herm((t - T_FULL) / (1 - T_FULL), uF, 1, vJ, 0, 1 - T_FULL);
+  }
   function doorPose() { // right into the dark doorway
     const dc = new T.Vector3(wx(um), wy(DOOR.v0) + dH * .5, 0);
     return { pos: new T.Vector3(dc.x, dc.y + .2, 1.9), look: new T.Vector3(dc.x, dc.y, -1) };
@@ -341,12 +357,12 @@
   cv.parentElement.addEventListener('pointerdown', () => { gust = 1; }, { passive: true });
 
   const SHOT = +(new URLSearchParams(location.search).get('shot') || -1); // for reviewing a single moment of the shot
-  const FLY = 4.4, HOLD = 1.2, ZOOM = 2.6, OPEN = 1.8; let autoEnter = !rm && SHOT < 0, entered = false, scrolled = false, enterAt = 0, enterAmt = 0; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
+  const SHOT_T = 7.2, T_FULL = .6, OPEN = 1.8, FLY = SHOT_T * T_FULL, HOLD = 0; /* 7.2s in all; the full view comes at 60% of the way */ let autoEnter = !rm && SHOT < 0, entered = false, scrolled = false, enterAt = 0, enterAmt = 0; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
   const replay = document.createElement('button'); replay.className = 'replay'; replay.textContent = 'Replay the flight';
  replay.hidden = true;
   replay.onclick = () => { t0 = performance.now(); document.documentElement.classList.remove('arrived'); replay.hidden = true; autoEnter = false; entered = false; enterAmt = 0; };
   // no replay button: the flight plays once
-  function begin() { began = true; t0 = performance.now() - (rm ? (FLY + HOLD * .5) * 1000 : 0); document.documentElement.classList.add('fly-ready'); if (rm) document.documentElement.classList.add('arrived'); loop(); } // reduced motion: rest on the full view
+  function begin() { began = true; t0 = performance.now() - (rm ? SHOT_T * T_FULL * 1000 : 0); document.documentElement.classList.add('fly-ready'); if (rm) document.documentElement.classList.add('arrived'); loop(); } // reduced motion: rest on the full view
   new IntersectionObserver(es => { vis = es[0].isIntersecting; if (vis) loop(); }).observe(cv);
   // play the flight again whenever the visitor comes back up to the opening
   const stageEl = document.getElementById('stage') || cv.parentElement; let away = false, replayAt = 0;
@@ -379,25 +395,16 @@
   ICT.heroCam = cam; // read-only handle, used for smoothness checks
   function tick(now) {
     const dt = Math.min((now - last) / 1000, .05); last = now; clock += rm ? 0 : dt; U.uT.value = clock;
-    // the shot: glide in from the coast, settle on the whole restaurant, hold, then push into the doorway as the doors open
-    const s = SHOT >= 0 ? SHOT : (now - t0) / 1000, k = smoother(Math.min(1, s / FLY)), F = fullPose(), Z = doorPose();
-    const CEN = new T.Vector3(1.2, 3.2, zc);
-    const P0 = new T.Vector3(-2, F.pos.y + 4, F.pos.z + 22), P1 = new T.Vector3(1.5, F.pos.y + 2, F.pos.z + 12), P2 = new T.Vector3(F.pos.x, F.pos.y + .6, F.pos.z + 4);
-    if (k < 1) { cam.position.copy(bez(P0, P1, P2, F.pos, k)); look.copy(new T.Vector3(1.4, 4.6, -6)).lerp(F.look, k); }
-    else { // on the full view: a barely-there drift, then one long, eased push into the doorway
-      const hold = smoother(Math.min(1, Math.max(0, (s - FLY) / HOLD))), zoom = smoother(Math.min(1, Math.max(0, (s - FLY - HOLD) / ZOOM)));
-      const p = hold * .03 + zoom * .97; cam.position.copy(F.pos).lerp(Z.pos, p); look.copy(F.look).lerp(Z.look, p); }
+    // the shot: one continuous move — in from the coast, easing past the whole restaurant, then on into the doorway
+    const s = SHOT >= 0 ? SHOT : (now - t0) / 1000, SH = shotPath();
+    const u = shotU(Math.min(1, Math.max(0, s / SHOT_T)), SH.uF);
+    cam.position.copy(SH.cam.getPointAt(u)); look.copy(SH.look.getPointAt(u));
+    const k = u; // kept for anything that asks how far along the shot is
     { const dx = cam.position.x - CEN.x, dz = cam.position.z - CEN.z, ct = dz / Math.max(.001, Math.hypot(dx, dz));
       const el = Math.atan2(cam.position.y - 4, Math.hypot(dx, dz)), ef = 1 - Math.min(1, Math.max(0, (el - .45) / .3));
       U.uFront.value = Math.min(1, Math.max(0, (ct - .62) / .26)) * ef; frontParts.forEach(m => { m.material.opacity = 1 - U.uFront.value; m.visible = U.uFront.value < .99; }); }
-    smx += (mx - smx) * (1 - Math.exp(-dt * 2.5)); smy += (my - smy) * (1 - Math.exp(-dt * 2.5)); // the pointer is followed gently, never twitchily
-    if (k >= 1) { // on the full view: breathe and drift with the pointer, fading to perfectly still as the zoom begins
-      const calm = 1 - smoother(Math.min(1, Math.max(0, (s - FLY - HOLD) / (ZOOM * .4))));
-      cam.position.x += (Math.sin(clock * .25) * .06 + smx * .35) * calm; cam.position.y += (Math.sin(clock * .33) * .03 - smy * .15) * calm;
-      look.x += smx * .12 * calm;
-    }
-    // the doors swing open as the push-in begins
-    const o = smoother(Math.min(1, Math.max(0, (s - FLY - HOLD + .1) / OPEN))); U.uOpen.value = o;
+    // the doors swing open as the camera eases past the full view
+    const o = smoother(Math.min(1, Math.max(0, (s - SHOT_T * T_FULL + .15) / OPEN))); U.uOpen.value = o;
     if (o >= .82 && autoEnter && !entered && scrollY < 40) { entered = true; enterAt = now; }
     if (entered && !scrolled) { scrolled = true; const next = document.getElementById('cuisine'); if (next) glideTo(next.getBoundingClientRect().top + scrollY - 64, 1000); }
     if (snapCam) { camF.copy(cam.position); lookF.copy(look); snapCam = false; }
