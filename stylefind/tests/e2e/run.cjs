@@ -120,12 +120,16 @@ const fixture = http.createServer((req, res) => {
       const after = Number((await db.query("SELECT count(*) FROM referral_clicks WHERE source='profile'")).rows[0].count);
       expect(after === before + 1, "click not recorded");
     });
-    await step("CUSTOMER", "9b. product preview deep-links to the product page on the retailer site", async () => {
-      const [p2] = await Promise.all([ctx.waitForEvent("page"), page.locator("a[href*='s=product_preview']").first().click()]);
+    await step("CUSTOMER", "9b. product preview → product page → retailer's product page", async () => {
+      await page.locator("a[href^='/p/']").first().click();
+      await page.waitForURL(/\/p\//, { waitUntil: "commit" });
+      const [p2] = await Promise.all([ctx.waitForEvent("page"), page.getByRole("link", { name: /^Buy at/ }).click()]);
       await p2.waitForLoadState();
       expect(new URL(p2.url()).pathname.startsWith("/products/"), "not a product page: " + p2.url());
       expect(await p2.getByTestId("demo-product-title").isVisible(), "product page title");
       await p2.close();
+      await page.goBack();
+      await page.waitForURL(/\/shop\//, { waitUntil: "commit" });
     });
     await step("CUSTOMER", "10. return to STYLEFIND", async () => {
       await shopTab.close();
@@ -139,6 +143,69 @@ const fixture = http.createServer((req, res) => {
       expect(await page.getByRole("heading", { name: "No matching retailers yet" }).isVisible(), "empty state");
     });
     await ctx.close();
+
+    // =========================================================== STANDOUT FEATURES
+    const fctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await fctx.addInitScript(() => { try { localStorage.setItem("sf_cookie_ack", "1"); } catch {} });
+    const f = await fctx.newPage(); current = f;
+    f.on("pageerror", (e) => consoleErrors.push(e.message));
+    await step("FEATURES", "My sizes: set once, results flag 'Your size' from variant stock", async () => {
+      await f.goto(BASE + "/search?q=oversized+white+t-shirt");
+      await f.getByRole("button", { name: /Add my sizes|My sizes/ }).first().click();
+      const dlg = f.getByRole("dialog", { name: "My sizes" });
+      await dlg.getByRole("button", { name: "M", exact: true }).click();
+      await dlg.getByLabel(/Shoe/).fill("9");
+      await dlg.getByRole("button", { name: "Save sizes" }).click();
+      await f.waitForSelector("text=Your size M", { timeout: 10000 });
+      expect((await fctx.cookies()).some((c) => c.name === "sf_sizes"), "sizes cookie");
+    });
+    await step("FEATURES", "product page: delivered total, sizes with stock, compare other shops", async () => {
+      await f.locator("a[href^='/p/']").first().click();
+      await f.waitForURL(/\/p\//, { waitUntil: "commit" });
+      await f.getByRole("heading", { level: 1 }).waitFor();
+      const t = await f.locator("main").innerText();
+      expect(/delivered/.test(t), "delivered total missing");
+      expect(t.includes("Your size (M) is in stock."), "size check missing");
+      expect(t.includes("Compare at other shops"), "alternatives missing");
+      const [shop] = await Promise.all([fctx.waitForEvent("page"), f.getByRole("link", { name: /^Buy at/ }).click()]);
+      await shop.waitForLoadState();
+      expect(new URL(shop.url()).pathname.startsWith("/products/"), "buy button didn't deep-link");
+      await shop.close();
+    });
+    let savedId;
+    await step("FEATURES", "save an item and see a genuine price drop on the Saved page", async () => {
+      savedId = f.url().split("/p/")[1].split("?")[0];
+      await f.getByRole("button", { name: /Save & track price/ }).click();
+      await f.waitForSelector("text=Saved: we'll track the price");
+      expect((await f.getByRole("link", { name: /Saved items \(1\)/ }).count()) > 0, "header count");
+      await db.query("BEGIN"); await db.query("SELECT set_config('app.role','system',true)");
+      await db.query("UPDATE products SET price_minor = price_minor - 300 WHERE id=$1", [savedId]); await db.query("COMMIT");
+      await f.goto(BASE + "/saved");
+      await f.waitForSelector("text=/since saved/", { timeout: 10000 });
+      expect((await f.locator("main").innerText()).includes("dropped in price"), "drop banner");
+      await db.query("BEGIN"); await db.query("SELECT set_config('app.role','system',true)");
+      await db.query("UPDATE products SET price_minor = price_minor + 300 WHERE id=$1", [savedId]); await db.query("COMMIT");
+    });
+    await step("FEATURES", "Ready today filter only shows same-day or open-nearby, in-stock options", async () => {
+      await f.goto(BASE + "/search?q=new+in");
+      await f.locator("aside").getByRole("button", { name: /Ready today/ }).click();
+      await f.waitForURL(/today=1/, { waitUntil: "commit" });
+      await f.locator("aside").getByRole("button", { name: /Ready today/, pressed: true }).waitFor();
+      const t = await f.locator("main").innerText();
+      expect(/Ready today: open shops nearby/.test(t), "ready-today banner");
+      const cards = await f.locator("article").count();
+      const badges = await f.locator("article .badge", { hasText: "Ready today" }).count();
+      expect(cards === 0 || badges >= cards, "a result isn't marked ready today");
+      expect(!t.includes("Out of stock") && !t.includes("Stock unknown"), "non-in-stock item shown for today");
+    });
+    await step("FEATURES", "Snap & Find is honest when AI isn't configured", async () => {
+      await f.goto(BASE + "/snap");
+      const t = await f.locator("main").innerText();
+      const r = await f.request.post(BASE + "/api/v1/visual-search", { data: { image: "A".repeat(200), mediaType: "image/jpeg" } });
+      if (process.env.ANTHROPIC_API_KEY) expect(r.status() !== 503, "AI configured but endpoint unavailable");
+      else { expect(r.status() === 503, `expected 503, got ${r.status()}`); expect(t.includes("isn't configured"), "no notice shown"); }
+    });
+    await fctx.close();
 
     // =========================================================== MERCHANT
     const mctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -232,7 +299,7 @@ const fixture = http.createServer((req, res) => {
     });
     await step("ADMIN", "3. approve the merchant; it becomes searchable", async () => {
       await a.getByRole("button", { name: "Approve", exact: true }).click();
-      await a.waitForSelector("text=Merchant approved");
+      await a.locator(".badge", { hasText: /^approved$/i }).first().waitFor();
       const r = await a.request.get(`${BASE}/api/v1/search?q=waxed+field+jacket&country=GB`);
       const body = await r.json();
       expect(body.results.some((x) => x.name === `Harbour Test Co ${unique}`), "approved merchant not in search");
@@ -283,8 +350,8 @@ const fixture = http.createServer((req, res) => {
       await p.getByRole("button", { name: /Filters/ }).click();
       expect(await p.getByRole("dialog", { name: "Filters" }).isVisible(), "filter sheet");
       await p.getByRole("button", { name: "Done" }).click();
-      await p.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Retailers" }).click();
-      await p.waitForURL(/\/merchants/, { waitUntil: "commit" });
+      await p.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Snap" }).click();
+      await p.waitForURL(/\/snap/, { waitUntil: "commit" });
     });
     await step("MOBILE", "3. installability: manifest, icons, service worker, offline page", async () => {
       const man = await (await p.request.get(BASE + "/manifest.webmanifest")).json();

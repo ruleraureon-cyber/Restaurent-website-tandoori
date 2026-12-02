@@ -4,6 +4,18 @@ Location-aware clothing discovery for the **UK and USA**. Shoppers describe what
 
 > **Working name.** “STYLEFIND” has known prior uses, including **stylefind.io**, an active Nordic fashion-store discovery site with a very similar concept. Read [docs/BRAND.md](docs/BRAND.md) before investing in the name.
 
+## What makes it different
+
+| Feature | What the shopper gets | Why big marketplaces don't do this |
+| --- | --- | --- |
+| **⚡ Ready today** | Shops near you that are **open right now (or later today)** and report the item **in stock**, plus retailers with **confirmed same-day delivery**. Opening hours are computed in each shop's own time zone. | Their model is warehouses and parcels. STYLEFIND indexes the high street. |
+| **📷 Snap & Find** | Photograph an outfit; AI names the pieces; one tap searches real retailer stock. The photo is downscaled on the device and never stored. | Results here are real independent shops, not look-alike listings. |
+| **📏 Your size, in stock** | Save sizes once (on-device). Results and product pages show **“Your size M in stock”** from the retailer's own variant stock, with a filter for it. Kids' sizes are never confused with adult sizes. | — |
+| **💷 The real price, delivered** | Every product shows **price + the shop's confirmed delivery fee** (free-over thresholds applied), the fastest option, and a *Lowest price delivered* sort. Unknown fees are labelled unknown. | No drip pricing, no surprise fees at checkout. |
+| **♥ Save & price-drop tracking** | Heart any product, with no account needed. The Saved page compares today's price with the price when you saved it; the product page charts the price history recorded by our syncs. | — |
+| **⚖️ Compare at other shops** | Every product page lists the same kind of item at other verified shops, with distance and “£X less” where cheaper. | Sends you to the best shop, even if it's someone else. |
+| **🧾 Honest by design** | No fake countdowns or “only 2 left”; stock shown with its update time; at most one labelled sponsored shop; data stays on the device. | Dark patterns are a known complaint about bargain marketplaces. |
+
 ## What's in the box
 
 | Area | What works | Verified how |
@@ -24,7 +36,7 @@ Location-aware clothing discovery for the **UK and USA**. Shoppers describe what
 | Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Billing buttons explain billing is off; no payment taken |
 | Meilisearch (managed or self-hosted) | `MEILI_HOST`, `MEILI_API_KEY` | PostgreSQL search (tested, fine for MVP scale) |
 | Mapbox | `MAPBOX_TOKEN` | postcodes.io (UK) / Zippopotam.us (US), then an approximate offline table |
-| Anthropic | `ANTHROPIC_API_KEY` | No AI rephrasing of unusual queries; merchant assistant & admin trend summary disabled (rule-based checks still work) |
+| Anthropic | `ANTHROPIC_API_KEY` | Snap & Find shows a “not switched on” notice; no AI rephrasing of unusual queries; merchant assistant & admin trend summary disabled (rule-based checks still work) |
 | Firecrawl | `FIRECRAWL_API_KEY` | “Page extraction” connector unavailable |
 
 No real retailers are connected. The ten **demo retailers** are fictional, marked “(Demo)” everywhere, use generated “DEMO IMAGE” artwork, and are refused when `APP_ENV=production`.
@@ -62,8 +74,9 @@ Demo retailers' “official websites” are served at `http://<slug>.localhost:3
 
 ## Test results (this build)
 
-- `npm test`: **45/45** passed (parser, feeds, security, geo, search & sync integration, row-level security, Meilisearch).
-- `npm run test:e2e`: **30/30** acceptance steps passed: customer 1–10, merchant 1–7 plus data isolation, admin 1–6, mobile 1–4 (including install, service worker, offline fallback, no overflow at 320/390/768/1024/1440 px).
+- `npm test`: **57/57** passed (parser, feeds, security, geo, opening hours, delivered cost, sizes, search & sync integration, Ready today, size filtering, product detail, row-level security, Meilisearch).
+- `npm run test:e2e`: **35/35** acceptance steps passed: customer 1–10, standout features (sizes, product page, save & price drop, Ready today, Snap & Find without AI), merchant 1–7 plus data isolation, admin 1–6, mobile 1–4 (including install, service worker, offline fallback, no overflow at 320/390/768/1024/1440 px).
+- Snap & Find was **not run against the live AI model** (no `ANTHROPIC_API_KEY` here); its “not configured” path is tested.
 - Not tested: a physical iPhone, live Stripe, live Shopify/Woo/Magento stores, the Docker image (no Docker daemon in the build environment), PostGIS (the code path is written; this environment's PostgreSQL has no PostGIS, so the fallback distance function was used).
 
 - `npm audit --omit=dev`: one advisory chain, in the PostCSS copy bundled inside Next.js 15 (build-time CSS processing of our own stylesheets only, so no untrusted input reaches it). The fix requires Next 16, a major upgrade; schedule it before launch.

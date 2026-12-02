@@ -13,6 +13,9 @@ import { haversineKm } from "../geo";
 import { interpretWithAI } from "../ai/interpret";
 import { isUnderstood, parseQuery, type ParsedQuery } from "./parser";
 import { pgEngine } from "./pg-engine";
+import { openLabel, openStatus, type Hours, type OpenStatus } from "../hours";
+import { deliveredCost } from "../cost";
+import { sizesFor } from "../fit";
 import { meiliEngine } from "./meili";
 import type { CandidateProduct, DeliverySummary, MerchantResult, ProductPreview, SearchRequest, SearchResponse } from "./types";
 
@@ -48,18 +51,18 @@ async function loadMerchants(ids: string[], country: string): Promise<Map<string
   return new Map(rows.map((r) => [r.id, r]));
 }
 
-async function nearestStores(ids: string[], loc: { lat: number; lng: number } | null) {
-  const out = new Map<string, { km: number; name: string; city: string; postalCode: string; collection: boolean }>();
+async function nearestStores(ids: string[], loc: { lat: number; lng: number } | null, now = new Date()) {
+  const out = new Map<string, { km: number; name: string; city: string; postalCode: string; collection: boolean; open: OpenStatus }>();
   if (!loc || !ids.length) return out;
   const postgis = await hasPostgis();
   const dist = postgis
     ? `ST_Distance(s.geog, ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography) / 1000.0`
     : `sf_distance_km($2, $3, s.lat, s.lng)`;
-  const rows = await q<{ merchant_id: string; km: number; name: string; city: string; postal_code: string; offers_collection: boolean }>(
-    `SELECT DISTINCT ON (s.merchant_id) s.merchant_id, ${dist} AS km, s.name, s.city, s.postal_code, s.offers_collection
+  const rows = await q<{ merchant_id: string; km: number; name: string; city: string; postal_code: string; offers_collection: boolean; opening_hours: Hours; timezone: string }>(
+    `SELECT DISTINCT ON (s.merchant_id) s.merchant_id, ${dist} AS km, s.name, s.city, s.postal_code, s.offers_collection, s.opening_hours, s.timezone
        FROM store_locations s WHERE s.merchant_id = ANY($1::uuid[])
       ORDER BY s.merchant_id, km ASC`, [ids, loc.lat, loc.lng]);
-  for (const r of rows) out.set(r.merchant_id, { km: Number(r.km), name: r.name, city: r.city, postalCode: r.postal_code, collection: r.offers_collection });
+  for (const r of rows) out.set(r.merchant_id, { km: Number(r.km), name: r.name, city: r.city, postalCode: r.postal_code, collection: r.offers_collection, open: openStatus(r.opening_hours, r.timezone, now) });
   return out;
 }
 
@@ -91,12 +94,13 @@ async function loadProducts(ids: string[]): Promise<Map<string, ProductPreview &
   if (!ids.length) return new Map();
   const rows = await q<any>(
     `SELECT id, merchant_id, title, image_url, price_minor, compare_at_minor, currency, sizes, colours, brand_name, in_stock,
-            availability_confidence, last_synced_at, is_demo
+            availability_confidence, last_synced_at, is_demo, category_slugs, gender,
+            ARRAY(SELECT DISTINCT upper(v.size) FROM product_variants v WHERE v.product_id = products.id AND v.in_stock AND v.size IS NOT NULL) AS sizes_in_stock
        FROM products WHERE id = ANY($1::uuid[]) AND visibility = 'visible'`, [ids]);
   return new Map(rows.map((r) => [r.id, {
     id: r.id, merchantId: r.merchant_id, title: r.title, imageUrl: r.image_url, priceMinor: r.price_minor, compareAtMinor: r.compare_at_minor,
     currency: r.currency, sizes: r.sizes, colours: r.colours, brand: r.brand_name, inStock: r.in_stock, availabilityConfidence: r.availability_confidence,
-    lastSyncedAt: new Date(r.last_synced_at).toISOString(), isDemo: r.is_demo,
+    lastSyncedAt: new Date(r.last_synced_at).toISOString(), isDemo: r.is_demo, categories: r.category_slugs, gender: r.gender, sizesInStock: r.sizes_in_stock,
   }]));
 }
 
@@ -206,16 +210,20 @@ export async function search(req: SearchRequest): Promise<SearchResponse> {
 
   const ids = [...byMerchant.keys()];
   const [merchants, stores, delivery, ratings, sponsors] = await Promise.all([
-    loadMerchants(ids, req.country), nearestStores(ids, loc), deliveryFor(ids, req.country), ratingsFor(ids), activeSponsors(req.country, parsed),
+    loadMerchants(ids, req.country), nearestStores(ids, loc, req.now), deliveryFor(ids, req.country), ratingsFor(ids), activeSponsors(req.country, parsed),
   ]);
 
   // 3. retailer-level filters
   const f = req.filters ?? {};
   const types = f.merchantTypes?.length ? f.merchantTypes : parsed.merchantType === "online" ? ["online", "hybrid"] : parsed.merchantType === "physical" ? ["physical", "hybrid"] : null;
-  const deliveryWanted = f.delivery ?? (parsed.delivery?.collection ? "collection" : parsed.delivery?.maxDays != null ? "next_day" : parsed.delivery?.free ? "any_verified" : undefined);
-  const maxDays = parsed.delivery?.maxDays ?? (f.delivery === "next_day" ? 1 : null);
+  // "today" / "same day" means: walk into a nearby shop that is open today and has it in stock, or confirmed same-day delivery.
+  const readyToday = !!f.readyToday || parsed.delivery?.maxDays === 0;
+  const deliveryWanted = readyToday ? undefined : f.delivery ?? (parsed.delivery?.collection ? "collection" : parsed.delivery?.maxDays != null ? "next_day" : parsed.delivery?.free ? "any_verified" : undefined);
+  const maxDays = readyToday ? null : parsed.delivery?.maxDays ?? (f.delivery === "next_day" ? 1 : null);
+  if (readyToday && !loc) notes.push("Add your postcode / ZIP to include shops near you that are open today. Showing confirmed same-day delivery only.");
 
   const results: MerchantResult[] = [];
+  const usableBy = new Map<string, DeliverySummary[]>();
   for (const id of ids) {
     const m = merchants.get(id);
     if (!m) continue;
@@ -224,6 +232,9 @@ export async function search(req: SearchRequest): Promise<SearchResponse> {
     if (wantsNearby && loc && (!store || store.km > radiusKm)) continue;
     const opts = delivery.get(id) ?? [];
     const usable = opts.filter((o) => o.verified && (o.kind !== "local_delivery" || (store && o.radiusKm != null && store.km <= o.radiusKm)));
+    const sameDay = usable.some((o) => o.kind !== "store_collection" && o.maxDays === 0);
+    const walkIn = !!(loc && store && store.km <= radiusKm && (store.open.openNow || store.open.openLaterToday));
+    if (readyToday && !sameDay && !walkIn) continue;
     if (deliveryWanted === "collection") {
       const hasCollection = opts.some((o) => o.kind === "store_collection" && o.verified) && (!loc || (store && store.collection && store.km <= radiusKm));
       if (!hasCollection) continue;
@@ -243,7 +254,10 @@ export async function search(req: SearchRequest): Promise<SearchResponse> {
       products: [], matchCount: g.productIds.length, lowestPriceMinor: null, currency: null,
       delivery: opts.map(({ radiusKm: _r, ...o }) => o), fastestVerifiedDays: fastest, rating: ratings.get(id) ?? null,
       sponsored: false, approvedAt: m.approved_at ? new Date(m.approved_at).toISOString() : null, score,
+      openLabel: store ? openLabel(store.open) : null, openNow: store && store.open.known ? store.open.openNow : null,
+      readyToday: sameDay || walkIn, lowestDeliveredMinor: null,
     });
+    usableBy.set(id, usable);
   }
 
   // 4. product previews (matching products first; otherwise the shop's own highlights)
@@ -252,11 +266,29 @@ export async function search(req: SearchRequest): Promise<SearchResponse> {
   const products = await loadProducts(allProductIds);
   const facets = { brands: new Map<string, number>(), colours: new Map<string, number>(), sizes: new Map<string, number>(), merchantTypes: {} as Record<string, number> };
   for (const r of results) {
-    const list = (r.matchCount ? byMerchant.get(r.id)!.productIds : previewIds.get(r.id) ?? []).map((pid) => products.get(pid)).filter(Boolean) as ProductPreview[];
+    let list = (r.matchCount ? byMerchant.get(r.id)!.productIds : previewIds.get(r.id) ?? []).map((pid) => products.get(pid)).filter(Boolean) as ProductPreview[];
+    const usable = usableBy.get(r.id) ?? [];
+    for (const p of list) {
+      const d = deliveredCost(p.priceMinor, p.currency, usable);
+      p.deliveredMinor = d?.totalMinor ?? null;
+      p.deliveryDays = d?.maxDays ?? null;
+      if (req.fit) {
+        const want = sizesFor(req.fit, p.categories ?? [], p.gender ?? null);
+        p.yourSize = want.find((s) => (p.sizesInStock ?? []).includes(s)) ?? null;
+      }
+    }
+    // "Today" only counts products the retailer reports in stock; unknown stock is not good enough.
+    if (readyToday && r.matchCount) list = list.filter((p) => p.inStock === true);
+    if (f.mySize && req.fit && r.matchCount) list = list.filter((p) => p.yourSize);
+    if (r.matchCount && list.length === 0) { r.matchCount = 0; r.products = []; continue; }
     r.matchCount = r.matchCount ? list.length : 0;
     r.products = list.slice(0, 6);
     const priced = list.filter((p) => p.currency === (req.country === "GB" ? "GBP" : "USD"));
-    if (r.matchCount && priced.length) { r.lowestPriceMinor = Math.min(...priced.map((p) => p.priceMinor)); r.currency = priced[0].currency; }
+    if (r.matchCount && priced.length) {
+      r.lowestPriceMinor = Math.min(...priced.map((p) => p.priceMinor)); r.currency = priced[0].currency;
+      const delivered = priced.map((p) => p.deliveredMinor).filter((v): v is number => v != null);
+      r.lowestDeliveredMinor = delivered.length ? Math.min(...delivered) : null;
+    }
     facets.merchantTypes[r.merchantType] = (facets.merchantTypes[r.merchantType] ?? 0) + 1;
     if (r.matchCount) for (const p of list) {
       if (p.brand) facets.brands.set(p.brand, (facets.brands.get(p.brand) ?? 0) + 1);
@@ -275,6 +307,7 @@ export async function search(req: SearchRequest): Promise<SearchResponse> {
     nearest: (a, b) => (a.distanceKm ?? inf) - (b.distanceKm ?? inf) || b.score - a.score,
     fastest_delivery: (a, b) => (a.fastestVerifiedDays ?? inf) - (b.fastestVerifiedDays ?? inf) || b.score - a.score,
     lowest_price: (a, b) => (a.lowestPriceMinor ?? inf) - (b.lowestPriceMinor ?? inf) || b.score - a.score,
+    lowest_delivered: (a, b) => (a.lowestDeliveredMinor ?? inf) - (b.lowestDeliveredMinor ?? inf) || b.score - a.score,
     highest_rating: (a, b) => (b.rating?.value ?? -1) - (a.rating?.value ?? -1) || b.score - a.score,
     recent: (a, b) => (b.approvedAt ?? "").localeCompare(a.approvedAt ?? ""),
   };

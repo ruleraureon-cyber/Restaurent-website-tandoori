@@ -96,7 +96,7 @@ export const DEMO_MERCHANTS: DemoMerchant[] = [
     slug: "hudson-row-demo", name: "Hudson Row (Demo)", country: "US", type: "hybrid", tier: "luxury", brand: "Hudson Row",
     description: "Demo designer womenswear boutique in Manhattan.", categories: ["womens", "luxury", "formalwear"], styleTags: ["designer"],
     stores: [{ name: "Hudson Row SoHo (Demo)", address: "10 Sample Ave", city: "New York", region: "NY", postcode: "10012", lat: 40.7233, lng: -73.9985, collection: true }],
-    delivery: [{ kind: "local_delivery", country: "US", min: 0, max: 1, price: 2500, radiusKm: 20, verified: true }, { kind: "national_shipping", country: "US", min: 2, max: 4, price: 0, verified: true }, { kind: "store_collection", country: "US", verified: true }],
+    delivery: [{ kind: "local_delivery", country: "US", min: 0, max: 0, price: 2500, radiusKm: 20, verified: true }, { kind: "national_shipping", country: "US", min: 2, max: 4, price: 0, verified: true }, { kind: "store_collection", country: "US", verified: true }],
     plan: "premium",
     items: [
       { title: "Silk Slip Midi Dress", type: "Dresses", colours: ["Black", "Green"], sizes: ["0", "2", "4", "6", "8", "10"], price: 495, tags: ["womens", "silk"] },

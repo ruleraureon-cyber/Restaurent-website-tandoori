@@ -94,7 +94,7 @@ export function buildProductQuery(parsed: ParsedQuery, req: SearchRequest, limit
     if (priceMax != null) where.push(`p.price_minor <= ${s.p(priceMax)}`);
     if (priceMin != null) where.push(`p.price_minor >= ${s.p(priceMin)}`);
   }
-  if (parsed.inStockOnly || f.inStock) where.push("p.in_stock IS TRUE");
+  if (parsed.inStockOnly || f.inStock || f.readyToday || parsed.delivery?.maxDays === 0) where.push("p.in_stock IS TRUE");
 
   const rawText = s.p(parsed.raw.toLowerCase());
   const rank = tsq

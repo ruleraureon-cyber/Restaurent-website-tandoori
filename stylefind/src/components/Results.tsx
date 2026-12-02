@@ -4,6 +4,7 @@ import { formatMoney, type Country } from "@/lib/money";
 import { formatDistance } from "@/lib/geo";
 import type { DeliverySummary, MerchantResult, ProductPreview } from "@/lib/search/types";
 import { Icon } from "./Icon";
+import { SaveButton } from "./Saved";
 
 export const TYPE_LABEL = { physical: "Physical shop", online: "Online only", hybrid: "Shop + online" } as const;
 
@@ -50,26 +51,35 @@ function stockLabel(p: ProductPreview) {
 
 export function ProductTile({ p, href, compact = false }: { p: ProductPreview; href: string; compact?: boolean }) {
   return (
-    <a href={href} target="_blank" rel="noopener" className="group block min-w-0" title={`${p.title} — opens on the retailer's website`}>
-      <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-line bg-paper-2">
-        {p.imageUrl ? (
-          <img src={p.imageUrl} alt={p.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
-        ) : <span className="grid size-full place-items-center text-xs text-muted">No image</span>}
-        {p.compareAtMinor && p.compareAtMinor > p.priceMinor && <span className="badge badge-signal absolute left-2 top-2">Sale</span>}
-        {p.isDemo && <span className="badge absolute right-2 top-2 bg-ink/80 text-paper">Demo</span>}
-      </div>
-      <p className={`mt-2 line-clamp-2 font-medium leading-snug ${compact ? "text-[13px]" : "text-sm"}`}>{p.title}</p>
-      <p className="mt-0.5 text-sm">
-        <strong>{formatMoney(p.priceMinor, p.currency)}</strong>
-        {p.compareAtMinor && p.compareAtMinor > p.priceMinor && <s className="ml-1.5 text-xs text-muted">{formatMoney(p.compareAtMinor, p.currency)}</s>}
-      </p>
-      {!compact && (
-        <p className="mt-0.5 text-xs">
-          {stockLabel(p)}
-          {p.sizes.length > 0 && <span className="text-muted"> · {p.sizes.slice(0, 6).join(", ")}{p.sizes.length > 6 ? "…" : ""}</span>}
+    <div className="group relative min-w-0">
+      <Link href={href} className="block" title={p.title}>
+        <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-line bg-paper-2">
+          {p.imageUrl ? (
+            <img src={p.imageUrl} alt={p.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+          ) : <span className="grid size-full place-items-center text-xs text-muted">No image</span>}
+          <span className="absolute left-2 top-2 flex flex-col items-start gap-1">
+            {p.compareAtMinor && p.compareAtMinor > p.priceMinor && <span className="badge badge-signal">Sale</span>}
+            {p.yourSize && <span className="badge bg-moss text-white">Your size {p.yourSize}</span>}
+          </span>
+          {p.isDemo && <span className="badge absolute right-2 top-2 bg-ink/80 text-paper">Demo</span>}
+        </div>
+        <p className={`mt-2 line-clamp-2 font-medium leading-snug ${compact ? "text-[13px]" : "text-sm"}`}>{p.title}</p>
+        <p className="mt-0.5 text-sm">
+          <strong>{formatMoney(p.priceMinor, p.currency)}</strong>
+          {p.compareAtMinor && p.compareAtMinor > p.priceMinor && <s className="ml-1.5 text-xs text-muted">{formatMoney(p.compareAtMinor, p.currency)}</s>}
         </p>
-      )}
-    </a>
+        {!compact && p.deliveredMinor != null && (
+          <p className="text-xs text-ink-2">{p.deliveredMinor === p.priceMinor ? "Free delivery" : `${formatMoney(p.deliveredMinor, p.currency)} delivered`}{p.deliveryDays != null ? ` · ${p.deliveryDays === 0 ? "today" : p.deliveryDays === 1 ? "next day" : `${p.deliveryDays} days`}` : ""}</p>
+        )}
+        {!compact && (
+          <p className="mt-0.5 text-xs">
+            {stockLabel(p)}
+            {p.sizes.length > 0 && <span className="text-muted"> · {p.sizes.slice(0, 6).join(", ")}{p.sizes.length > 6 ? "…" : ""}</span>}
+          </p>
+        )}
+      </Link>
+      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/5]"><span className="pointer-events-auto"><SaveButton id={p.id} priceMinor={p.priceMinor} currency={p.currency} title={p.title} /></span></div>
+    </div>
   );
 }
 
@@ -86,11 +96,13 @@ export function ResultCard({ r, country, searchEventId, query, index = 0 }: { r:
             <h3 className="text-[17px] font-semibold tracking-tight"><Link href={profile} className="hover:underline">{r.name}</Link></h3>
             {r.sponsored && <span className="badge badge-sponsor" title="This retailer paid for this placement">Sponsored</span>}
             <span className="badge badge-neutral"><Icon name={r.merchantType === "online" ? "globe" : "store"} size={12} />{TYPE_LABEL[r.merchantType]}</span>
+            {r.readyToday && <span className="badge bg-ink text-paper"><Icon name="bolt" size={12} />Ready today</span>}
             {r.isDemo && <span className="badge badge-amber">Demo data</span>}
           </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
             {r.domain && <span className="inline-flex items-center gap-1"><Icon name="shield" size={13} className="text-moss" />{r.domain}</span>}
             {r.distanceKm != null && r.nearestStore && <span className="inline-flex items-center gap-1"><Icon name="pin" size={13} />{formatDistance(r.distanceKm, country)} · {r.nearestStore.city}</span>}
+            {r.openLabel && <span className={r.openNow ? "font-medium text-moss" : ""}>{r.openLabel}</span>}
             {r.rating && <a href={r.rating.url} target="_blank" rel="noopener nofollow" className="inline-flex items-center gap-1 hover:text-ink"><Icon name="star" size={13} />{r.rating.value.toFixed(1)} ({r.rating.count}) · {r.rating.source}</a>}
           </p>
           <p className="mt-1.5 line-clamp-2 text-sm text-ink-2">{r.description}</p>
@@ -104,11 +116,11 @@ export function ResultCard({ r, country, searchEventId, query, index = 0 }: { r:
       {r.products.length > 0 && (
         <div className="border-t border-line bg-paper/40 px-4 py-4 sm:px-5">
           <p className="mb-3 text-xs font-semibold text-muted">
-            {r.matchCount > 0 ? `${r.matchCount} matching product${r.matchCount === 1 ? "" : "s"}${r.lowestPriceMinor != null && r.currency ? ` · from ${formatMoney(r.lowestPriceMinor, r.currency)}` : ""}` : "From this shop"}
+            {r.matchCount > 0 ? `${r.matchCount} matching product${r.matchCount === 1 ? "" : "s"}${r.lowestPriceMinor != null && r.currency ? ` · from ${formatMoney(r.lowestPriceMinor, r.currency)}` : ""}${r.lowestDeliveredMinor != null && r.currency ? ` (${formatMoney(r.lowestDeliveredMinor, r.currency)} delivered)` : ""}` : "From this shop"}
           </p>
           <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1 sm:grid sm:grid-cols-4 sm:overflow-visible">
             {r.products.slice(0, 4).map((p) => (
-              <div key={p.id} className="w-[42%] shrink-0 sm:w-auto"><ProductTile p={p} href={`/go/${r.slug}?p=${p.id}&s=product_preview${ev}`} /></div>
+              <div key={p.id} className="w-[42%] shrink-0 sm:w-auto"><ProductTile p={p} href={`/p/${p.id}${searchEventId ? `?e=${searchEventId}` : ""}`} /></div>
             ))}
           </div>
         </div>

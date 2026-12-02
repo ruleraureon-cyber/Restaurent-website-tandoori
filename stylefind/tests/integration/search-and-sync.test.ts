@@ -96,6 +96,53 @@ describe("search over indexed demo retailers", () => {
   });
 });
 
+describe("standout features", () => {
+  const nyNoon = new Date("2026-03-04T17:00:00Z"); // Wednesday 12:00 in New York
+  const nyNight = new Date("2026-03-05T02:30:00Z"); // Wednesday 21:30 in New York: shops closed until tomorrow
+  it("Ready today: nearby shops open today with stock, plus confirmed same-day delivery", async () => {
+    const near = { lat: 40.725, lng: -73.99 };
+    const r = await search({ query: "new in", country: "US", location: near, filters: { readyToday: true }, now: nyNoon, log: false });
+    expect(names(r)).toEqual(expect.arrayContaining(["Hudson Row (Demo)", "Bodega Basics (Demo)"]));
+    for (const m of r.results) { expect(m.readyToday).toBe(true); for (const p of m.products) expect(p.inStock).toBe(true); }
+    expect(names(r)).not.toContain("Pacific Drift (Demo)"); // online-only, 3–5 day shipping
+    // After closing time the walk-in shops no longer count for "today"; Hudson Row still qualifies via its same-day courier.
+    const late = await search({ query: "new in", country: "US", location: near, filters: { readyToday: true }, now: nyNight, log: false });
+    expect(names(late)).not.toContain("Bodega Basics (Demo)");
+    expect(names(late)).toContain("Hudson Row (Demo)");
+  });
+  it("'today' in the query means the same thing", async () => {
+    const r = await search({ query: "dress available today", country: "US", location: { lat: 40.725, lng: -73.99 }, now: nyNoon, log: false });
+    expect(names(r)).toContain("Hudson Row (Demo)");
+  });
+  it("shows the delivered total and sorts by it", async () => {
+    const r = await search({ query: "trainers", country: "GB", sort: "lowest_delivered", log: false });
+    const k = r.results.find((x) => x.name === "Kestrel Athletic (Demo)")!;
+    // Kestrel: £3.99 UK delivery, free over £50; both trainers cost over £50
+    for (const p of k.products) expect(p.deliveredMinor).toBe(p.priceMinor);
+    expect(k.lowestDeliveredMinor).toBe(8500);
+  });
+  it("flags and filters by the shopper's size using variant stock", async () => {
+    const fit = { shoe: "11" };
+    const r = await search({ query: "chelsea boots", country: "GB", fit, log: false });
+    const boots = r.results.find((x) => x.name === "Northlane Outfitters (Demo)")!.products[0];
+    expect(boots.sizesInStock).not.toContain("11"); // size 11 is out of stock in the demo feed
+    expect(boots.yourSize).toBeNull();
+    const only = await search({ query: "chelsea boots", country: "GB", fit, filters: { mySize: true }, log: false });
+    expect(only.total).toBe(0);
+    const fits = await search({ query: "chelsea boots", country: "GB", fit: { shoe: "9" }, filters: { mySize: true }, log: false });
+    expect(fits.results[0].products[0].yourSize).toBe("9");
+  });
+  it("product detail: price history, alternatives from other shops", async () => {
+    const { productDetail } = await import("@/lib/products");
+    const id = (await db.one<{ id: string }>("SELECT id FROM products WHERE title = 'Men''s Oversized White T-Shirt'"))!.id;
+    const d = (await productDetail(id, "GB", null, { top: "M" }))!;
+    expect(d.yourSize).toBe("M");
+    expect(d.history.length).toBeGreaterThan(0);
+    expect(d.alternatives.every((a: any) => a.business_name !== "Northlane Outfitters (Demo)")).toBe(true);
+    expect(d.alternatives.length).toBeGreaterThan(0);
+  });
+});
+
 describe("catalogue sync safeguards", () => {
   it("removes products the source no longer lists, and records price changes", async () => {
     const { runSync } = await import("@/lib/integrations/sync");

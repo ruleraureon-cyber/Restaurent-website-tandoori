@@ -7,6 +7,7 @@ import { encryptSecret, randomToken } from "./crypto";
 import { createUser, type SessionUser } from "./auth";
 import { canonicalSite, assertPublicUrl } from "./net";
 import { geocode } from "./geo";
+import { timezoneFor } from "./hours";
 import { checkOwnership, type VerifyMethod } from "./verification";
 import { HttpError } from "./api";
 import type { Country } from "./money";
@@ -48,10 +49,10 @@ export async function registerMerchant(input: z.infer<typeof registerMerchantSch
     await c.query("INSERT INTO merchant_websites (merchant_id, url, domain, verification_token) VALUES ($1,$2,$3,$4)", [m.id, site.url, site.domain, `sf-${randomToken(18)}`]);
     if (input.address && geo) {
       await c.query(
-        `INSERT INTO store_locations (merchant_id, name, address_line1, address_line2, city, region, postal_code, country, lat, lng, geocode_source, offers_collection)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+        `INSERT INTO store_locations (merchant_id, name, address_line1, address_line2, city, region, postal_code, country, lat, lng, geocode_source, offers_collection, timezone)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
         [m.id, `${input.businessName} – ${input.address.city}`, input.address.line1, input.address.line2 ?? null, input.address.city, input.address.region ?? null,
-          input.address.postalCode.toUpperCase(), input.country, geo.lat, geo.lng, geo.source, input.offersCollection]);
+          input.address.postalCode.toUpperCase(), input.country, geo.lat, geo.lng, geo.source, input.offersCollection, timezoneFor(input.country, geo.lng)]);
     }
     // Declared delivery regions are recorded unverified with no timescales until the merchant confirms details.
     for (const kind of input.deliveryRegions) {
@@ -125,10 +126,10 @@ export async function addStore(merchantId: string, user: SessionUser, input: z.i
   }
   return tx(ctxFor(user), async (c) => {
     const r = (await c.query<{ id: string }>(
-      `INSERT INTO store_locations (merchant_id, name, address_line1, address_line2, city, region, postal_code, country, lat, lng, geocode_source, phone, opening_hours, offers_collection)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+      `INSERT INTO store_locations (merchant_id, name, address_line1, address_line2, city, region, postal_code, country, lat, lng, geocode_source, phone, opening_hours, offers_collection, timezone)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
       [merchantId, input.name, input.addressLine1, input.addressLine2 ?? null, input.city, input.region ?? null, input.postalCode.toUpperCase(), country, lat, lng, source,
-        input.phone ?? null, JSON.stringify(input.openingHours), input.offersCollection])).rows[0];
+        input.phone ?? null, JSON.stringify(input.openingHours), input.offersCollection, timezoneFor(country, lng!)])).rows[0];
     await audit({ id: user.id, role: user.role }, "store.create", "store", r.id, { merchantId }, c);
     return r.id;
   });

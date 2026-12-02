@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "./Logo";
 import { Icon } from "./Icon";
 import { CountrySwitch, LocationPicker } from "./Prefs";
+import { SavedLink } from "./SavedLink";
 import type { Country } from "@/lib/money";
 import type { SessionUser } from "@/lib/auth";
 
@@ -15,10 +16,13 @@ export function Header({ country, locationLabel, user }: { country: Country; loc
           <CountrySwitch country={country} />
           <LocationPicker country={country} label={locationLabel} align="right" />
           <span className="mx-2 h-5 w-px bg-line" />
+          <Link href="/snap" className="text-sm font-medium text-ink-2 hover:text-ink">Snap & Find</Link>
+          <SavedLink />
           <Link href="/merchants" className="text-sm font-medium text-ink-2 hover:text-ink">For retailers</Link>
           {account ? <Link href={account.href} className="btn btn-ghost btn-sm">{account.label}</Link> : <Link href="/login" className="btn btn-ghost btn-sm">Sign in</Link>}
         </div>
-        <div className="ml-auto flex items-center gap-2 md:hidden">
+        <div className="ml-auto flex items-center gap-1 md:hidden">
+          <SavedLink compact />
           <CountrySwitch country={country} compact />
         </div>
       </div>
@@ -32,8 +36,8 @@ export function Header({ country, locationLabel, user }: { country: Country; loc
 export function MobileNav({ user }: { user: SessionUser | null }) {
   const items = [
     { href: "/", icon: "grid" as const, label: "Discover" },
-    { href: "/search", icon: "search" as const, label: "Search" },
-    { href: "/merchants", icon: "store" as const, label: "Retailers" },
+    { href: "/snap", icon: "camera" as const, label: "Snap" },
+    { href: "/search?q=new+in&today=1", icon: "bolt" as const, label: "Today" },
     { href: user ? (user.role === "merchant" ? "/merchant/dashboard" : user.role === "customer" ? "/account" : "/admin") : "/login", icon: "user" as const, label: user ? "Account" : "Sign in" },
   ];
   return (

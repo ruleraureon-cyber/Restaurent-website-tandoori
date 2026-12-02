@@ -74,3 +74,16 @@ Everything a shopping app needs is already JSON: `GET /api/v1/search`, `GET /api
 3. Roll up `search_impressions` daily once volumes grow (a partitioned or aggregate table).
 4. Split the sync worker onto its own autoscaled container; it is already independent.
 5. Consider pgvector embeddings when zero-result queries show semantic gaps.
+
+## Shopper features (v0.2)
+
+| Feature | Where | Data it relies on |
+| --- | --- | --- |
+| Ready today | `engine.ts` (`readyToday`), `lib/hours.ts` | `store_locations.opening_hours` + `timezone` (migration 004), `products.in_stock`, delivery options with `max_days = 0` |
+| Delivered cost | `lib/cost.ts`, product tiles, `lowest_delivered` sort | confirmed `delivery_options` with a price |
+| My sizes | `lib/fit.ts`, `sf_sizes` cookie, `mysize=1` filter | `product_variants.size` + `in_stock` (partial index in 004) |
+| Product page & compare | `lib/products.ts`, `/p/[id]` | `inventory_snapshots` (price history), title similarity across shops |
+| Saved & price drops | `components/Saved.tsx` (localStorage), `GET /api/v1/products?ids=` | current price vs. price at save |
+| Snap & Find | `/snap`, `POST /api/v1/visual-search`, `lib/ai/visual-search.ts` | Claude vision → shopping terms → normal search; photo not stored |
+
+All of these are also available to native apps through `/api/v1/*`.

@@ -110,7 +110,7 @@ export function buildMeiliRequest(parsed: ParsedQuery, req: SearchRequest, limit
     if (max != null) filter.push(`price_minor <= ${Math.floor(max)}`);
     if (min != null) filter.push(`price_minor >= ${Math.floor(min)}`);
   }
-  if (parsed.inStockOnly || f.inStock) filter.push("in_stock = true");
+  if (parsed.inStockOnly || f.inStock || f.readyToday || parsed.delivery?.maxDays === 0) filter.push("in_stock = true");
   const words = [
     ...parsed.termGroups.map((g) => g[0]),
     ...parsed.colours, ...parsed.materials, ...parsed.styles, ...(f.colour ? [f.colour] : []),

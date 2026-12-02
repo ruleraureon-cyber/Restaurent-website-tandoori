@@ -7,7 +7,7 @@ import { Icon } from "./Icon";
 
 type Facets = { brands: { name: string; count: number }[]; colours: { name: string; count: number }[]; sizes: { name: string; count: number }[]; merchantTypes: Record<string, number> };
 
-export const SORTS: [string, string][] = [["relevance", "Most relevant"], ["nearest", "Nearest shop"], ["fastest_delivery", "Fastest verified delivery"], ["lowest_price", "Lowest price"], ["highest_rating", "Highest verified rating"], ["recent", "Recently added"]];
+export const SORTS: [string, string][] = [["relevance", "Most relevant"], ["nearest", "Nearest shop"], ["fastest_delivery", "Fastest verified delivery"], ["lowest_price", "Lowest price"], ["lowest_delivered", "Lowest price delivered"], ["highest_rating", "Highest verified rating"], ["recent", "Recently added"]];
 
 export function SortSelect({ value }: { value: string }) {
   const router = useRouter(); const sp = useSearchParams(); const path = usePathname();
@@ -21,7 +21,7 @@ export function SortSelect({ value }: { value: string }) {
   );
 }
 
-export function Filters({ facets, country }: { facets: Facets; country: "GB" | "US" }) {
+export function Filters({ facets, country, hasFit = false }: { facets: Facets; country: "GB" | "US"; hasFit?: boolean }) {
   const router = useRouter(); const sp = useSearchParams(); const path = usePathname();
   const [open, setOpen] = useState(false);
   const cur = (k: string) => sp.getAll(k);
@@ -34,10 +34,14 @@ export function Filters({ facets, country }: { facets: Facets; country: "GB" | "
     return `${path}?${n}`;
   };
   const sym = country === "GB" ? "£" : "$";
-  const activeCount = ["type", "gender", "cat", "brand", "colour", "size", "min", "max", "delivery", "stock"].reduce((n, k) => n + sp.getAll(k).length, 0);
+  const activeCount = ["today", "mysize", "type", "gender", "cat", "brand", "colour", "size", "min", "max", "delivery", "stock"].reduce((n, k) => n + sp.getAll(k).length, 0);
 
   const body = (
     <div className="grid gap-6">
+      <Group title="Get it">
+        <Toggle on={sp.get("today") === "1"} href={set("today", "1")} label="⚡ Ready today" />
+        {hasFit && <Toggle on={sp.get("mysize") === "1"} href={set("mysize", "1")} label="My size in stock" />}
+      </Group>
       <Group title="Shop type">
         {[["physical", "Physical stores"], ["online", "Online only"], ["hybrid", "Physical + online"]].map(([v, l]) => (
           <Toggle key={v} on={cur("type").includes(v)} href={set("type", v, true)} label={l} count={facets.merchantTypes[v]} />

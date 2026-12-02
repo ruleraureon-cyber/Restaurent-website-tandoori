@@ -8,6 +8,7 @@ import { SearchBar } from "@/components/SearchBar";
 import { Filters, SortSelect } from "@/components/Filters";
 import { ResultCard } from "@/components/Results";
 import { Icon } from "@/components/Icon";
+import { FitButton } from "@/components/FitProfile";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const toParams = (o: Record<string, string | string[] | undefined>) => {
@@ -23,7 +24,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
 
 export default async function SearchPage({ searchParams }: { searchParams: SP }) {
   const sp = toParams(await searchParams);
-  const { country, location } = await getPrefs();
+  const { country, location, fit } = await getPrefs();
   const req = requestFromParams(sp, country, location ? { lat: location.lat, lng: location.lng, postalArea: location.area, label: location.label } : null);
   const trending = await trendingSearches(country);
 
@@ -36,7 +37,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
       </div>
     );
   }
-  const res = await search({ ...req, query: req.query || (req.filters?.categories?.[0] ?? req.filters?.gender ?? "") });
+  const res = await search({ ...req, fit, query: req.query || (req.filters?.categories?.[0] ?? req.filters?.gender ?? "") });
   const sortValue = req.sort ?? (res.location && (res.parsed.nearMe || res.parsed.place) ? "nearest" : "relevance");
   const pages = Math.ceil(res.total / res.pageSize);
   const pageHref = (n: number) => { const p = new URLSearchParams(sp); p.set("page", String(n)); return `/search?${p}`; };
@@ -50,18 +51,20 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
         {res.parsed.understood.map((u) => <span key={u} className="badge badge-neutral">{u}</span>)}
         {res.aiAssisted && <span className="badge badge-sponsor"><Icon name="sparkle" size={12} />AI-interpreted</span>}
         {res.location && <span className="badge badge-neutral"><Icon name="pin" size={12} />{res.location.label ?? "Your location"}</span>}
+        {sp.get("src") === "snap" && <span className="badge badge-sponsor"><Icon name="camera" size={12} />From your photo</span>}
+        {(sp.get("today") === "1" || res.parsed.delivery?.maxDays === 0) && <span className="badge bg-ink text-paper"><Icon name="bolt" size={12} />Ready today: open shops nearby with it in stock, or same-day delivery</span>}
       </div>
       {res.notes.map((n) => <p key={n} className="mt-3 rounded-xl bg-amber-soft px-4 py-2.5 text-sm text-amber">{n}</p>)}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[240px_1fr]">
-        <Filters facets={res.facets} country={country} />
+        <Filters facets={res.facets} country={country} hasFit={!!fit} />
         <section aria-live="polite" aria-busy="false">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-sm text-muted">
               <strong className="text-ink">{res.total} {res.total === 1 ? "retailer" : "retailers"}</strong> for “{req.query}” in {country === "GB" ? "the UK" : "the USA"}
               <span className="ml-2 text-xs">({res.tookMs} ms)</span>
             </h1>
-            <SortSelect value={sortValue} />
+            <div className="flex flex-wrap items-center gap-2"><FitButton fit={fit} country={country} compact /><SortSelect value={sortValue} /></div>
           </div>
 
           {res.sponsored.length > 0 && (

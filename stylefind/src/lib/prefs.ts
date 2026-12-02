@@ -6,10 +6,11 @@
  */
 import { cookies, headers } from "next/headers";
 import { isCountry, type Country } from "./money";
+import { parseFit, type FitProfile } from "./fit";
 
 export type Loc = { lat: number; lng: number; label: string; area: string | null };
 
-export async function getPrefs(): Promise<{ country: Country; location: Loc | null; countryChosen: boolean }> {
+export async function getPrefs(): Promise<{ country: Country; location: Loc | null; countryChosen: boolean; fit: FitProfile | null }> {
   const jar = await cookies();
   const c = jar.get("sf_country")?.value;
   let country: Country = "GB";
@@ -30,5 +31,5 @@ export async function getPrefs(): Promise<{ country: Country; location: Loc | nu
       }
     } catch { /* ignore malformed */ }
   }
-  return { country, location, countryChosen };
+  return { country, location, countryChosen, fit: parseFit(jar.get("sf_sizes")?.value) };
 }

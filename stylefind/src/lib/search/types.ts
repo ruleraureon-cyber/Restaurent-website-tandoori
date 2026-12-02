@@ -1,8 +1,9 @@
 import type { Country } from "../money";
 import type { ParsedQuery } from "./parser";
+import type { FitProfile } from "../fit";
 
-export type SortKey = "relevance" | "nearest" | "fastest_delivery" | "lowest_price" | "highest_rating" | "recent";
-export const SORT_KEYS: SortKey[] = ["relevance", "nearest", "fastest_delivery", "lowest_price", "highest_rating", "recent"];
+export type SortKey = "relevance" | "nearest" | "fastest_delivery" | "lowest_price" | "lowest_delivered" | "highest_rating" | "recent";
+export const SORT_KEYS: SortKey[] = ["relevance", "nearest", "fastest_delivery", "lowest_price", "lowest_delivered", "highest_rating", "recent"];
 
 export type SearchFilters = {
   merchantTypes?: ("physical" | "online" | "hybrid")[];
@@ -16,6 +17,10 @@ export type SearchFilters = {
   delivery?: "any_verified" | "next_day" | "collection";
   inStock?: boolean;
   radiusKm?: number;
+  /** Get it today: in stock at a nearby shop that is open today, or confirmed same-day delivery. */
+  readyToday?: boolean;
+  /** Only products with the shopper's size in stock (needs a fit profile). */
+  mySize?: boolean;
 };
 
 export type SearchRequest = {
@@ -27,6 +32,9 @@ export type SearchRequest = {
   page?: number;
   pageSize?: number;
   log?: boolean;
+  fit?: FitProfile | null;
+  /** Clock override for tests ("open now" depends on time). */
+  now?: Date;
 };
 
 export type ProductPreview = {
@@ -43,6 +51,15 @@ export type ProductPreview = {
   availabilityConfidence: string;
   lastSyncedAt: string;
   isDemo: boolean;
+  categories?: string[];
+  gender?: string | null;
+  /** Variant sizes the retailer reports in stock. */
+  sizesInStock?: string[];
+  /** The shopper's matching size when it is in stock. */
+  yourSize?: string | null;
+  /** Price + cheapest confirmed delivery to the shopper (null = delivery cost not confirmed). */
+  deliveredMinor?: number | null;
+  deliveryDays?: number | null;
 };
 
 export type DeliverySummary = {
@@ -77,6 +94,10 @@ export type MerchantResult = {
   sponsored: boolean;
   approvedAt: string | null;
   score: number;
+  openLabel: string | null;
+  openNow: boolean | null;
+  readyToday: boolean;
+  lowestDeliveredMinor: number | null;
 };
 
 export type SearchResponse = {

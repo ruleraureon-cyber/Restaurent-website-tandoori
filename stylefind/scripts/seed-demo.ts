@@ -9,6 +9,7 @@ import { pool, tx } from "../src/lib/db";
 import { normaliseShopify } from "../src/lib/integrations/platforms";
 import { runSync } from "../src/lib/integrations/sync";
 import { reindexAll } from "../src/lib/search/meili";
+import { timezoneFor } from "../src/lib/hours";
 import { DEMO_MERCHANTS, demoShopifyProducts } from "../fixtures/demo-data";
 
 export function demoOrigin(slug: string) {
@@ -34,9 +35,9 @@ export async function seedDemo(log = console.log) {
       await c.query(`INSERT INTO merchant_websites (merchant_id, url, domain, verification_token, verification_method, verified_at) VALUES ($1,$2,$3,'demo','admin_manual', now())`, [m.id, origin, domain]);
       await c.query("DELETE FROM store_locations WHERE merchant_id=$1", [m.id]);
       for (const s of d.stores) {
-        await c.query(`INSERT INTO store_locations (merchant_id, name, address_line1, city, region, postal_code, country, lat, lng, geocode_source, offers_collection, opening_hours)
-                       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'demo',$10,$11)`,
-          [m.id, s.name, s.address, s.city, s.region ?? null, s.postcode, d.country, s.lat, s.lng, s.collection,
+        await c.query(`INSERT INTO store_locations (merchant_id, name, address_line1, city, region, postal_code, country, lat, lng, geocode_source, offers_collection, timezone, opening_hours)
+                       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'demo',$10,$11,$12)`,
+          [m.id, s.name, s.address, s.city, s.region ?? null, s.postcode, d.country, s.lat, s.lng, s.collection, timezoneFor(d.country, s.lng),
             JSON.stringify({ mon: [["09:30", "18:00"]], tue: [["09:30", "18:00"]], wed: [["09:30", "18:00"]], thu: [["09:30", "20:00"]], fri: [["09:30", "18:00"]], sat: [["10:00", "18:00"]], sun: [["11:00", "17:00"]] })]);
       }
       await c.query("DELETE FROM delivery_options WHERE merchant_id=$1", [m.id]);

@@ -77,7 +77,7 @@ export default async function ShopPage({ params, searchParams }: { params: Param
         {matching.length > 0 && (
           <section className="mt-10">
             <h2 className="display text-3xl">Matching “{q}”</h2>
-            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{matching.map((x) => <ProductTile key={x.id} p={x} href={`/go/${m.slug}?p=${x.id}&s=product_preview`} />)}</div>
+            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">{matching.map((x) => <ProductTile key={x.id} p={x} href={`/p/${x.id}`} />)}</div>
           </section>
         )}
 
@@ -86,7 +86,7 @@ export default async function ShopPage({ params, searchParams }: { params: Param
             <h2 className="display text-3xl">{matching.length ? "More from this shop" : "Products"}</h2>
             <p className="mt-1 text-xs text-muted">{p.productCount} products from the retailer&apos;s catalogue{p.lastSynced ? `, last updated ${new Date(p.lastSynced).toLocaleString(country === "GB" ? "en-GB" : "en-US", { dateStyle: "medium", timeStyle: "short" })}` : ""}. Prices and stock can change, so check on their site.</p>
             {others.length ? (
-              <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">{others.map((x) => <ProductTile key={x.id} p={x} href={`/go/${m.slug}?p=${x.id}&s=product_preview`} />)}</div>
+              <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">{others.map((x) => <ProductTile key={x.id} p={x} href={`/p/${x.id}`} />)}</div>
             ) : !matching.length && <p className="card mt-4 p-5 text-sm text-muted">This retailer hasn&apos;t connected a product catalogue yet. Visit their website to browse.</p>}
           </section>
           <aside className="grid content-start gap-4">

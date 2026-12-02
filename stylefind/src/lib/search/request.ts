@@ -19,6 +19,8 @@ export function requestFromParams(sp: Getter, country: Country, location: Search
     priceMinMinor: num("min"), priceMaxMinor: num("max"),
     delivery: delivery === "any_verified" || delivery === "next_day" || delivery === "collection" ? delivery : undefined,
     inStock: sp.get("stock") === "1" || undefined,
+    readyToday: sp.get("today") === "1" || undefined,
+    mySize: sp.get("mysize") === "1" || undefined,
   };
   const sort = sp.get("sort");
   const lat = Number(sp.get("lat")), lng = Number(sp.get("lng"));
