@@ -75,7 +75,7 @@ def build():
     title = 'Indian Cottage Tandoori | Indian Restaurant & Takeaway in Shoreham-by-Sea'
     open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(head(title, desc, '/') + '<body>\n' + body + '\n</body>\n</html>\n')
 
-    css = '<link rel="stylesheet" href="{r}css/site.css?v=20261202b"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;700&display=swap">\n'
+    css = '<link rel="stylesheet" href="{r}css/site.css?v=20261202c"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;700&display=swap">\n'
     def page(path, title, desc, inner, ld=None):
         r = '../' * path.count('/', 1)
         ldj = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>\n' if ld else ''
