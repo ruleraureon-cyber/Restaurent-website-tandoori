@@ -335,7 +335,7 @@
     pathKey = key; pathCache = { cam: cam1, look: look1, uF, q, N, qF }; return pathCache;
   }
   // time -> position along the path: eases in and out, slows (but never stops) while passing the full view
-  const paceQ = t => .85 * t + .15 * smoother(t); // an even pace, with only a soft start and a soft arrival
+  const paceQ = t => .78 * t + .22 * smoother(t); // a steady pace, easing softly in and out
   function shotU(t, SH) { // time -> position on the path, so the view closes in at an even rate
     const want = paceQ(t), q = SH.q; let a = 0, b = SH.N;
     while (b - a > 1) { const m = (a + b) >> 1; if (q[m] < want) a = m; else b = m; }
@@ -366,7 +366,7 @@
   cv.parentElement.addEventListener('pointerdown', () => { gust = 1; }, { passive: true });
 
   const SHOT = +(new URLSearchParams(location.search).get('shot') || -1); // for reviewing a single moment of the shot
-  const SHOT_T = 6.5, T_FULL = .6, OPEN = 1.8, FLY = SHOT_T * T_FULL, HOLD = 0; /* 6.5s in all, at a calm, even zoom pace */ let autoEnter = !rm && SHOT < 0, entered = false, scrolled = false, enterAt = 0, enterAmt = 0; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
+  const SHOT_T = 7.2, T_FULL = .6, OPEN = 1.8, FLY = SHOT_T * T_FULL, HOLD = 0; /* 7.2s in all, at a steady cinematic pace */ let autoEnter = !rm && SHOT < 0, entered = false, scrolled = false, enterAt = 0, enterAmt = 0; let t0 = 0, began = false, vis = true, running = false, last = 0, clock = 0;
   const replay = document.createElement('button'); replay.className = 'replay'; replay.textContent = 'Replay the flight';
  replay.hidden = true;
   replay.onclick = () => { t0 = performance.now(); document.documentElement.classList.remove('arrived'); replay.hidden = true; autoEnter = false; entered = false; enterAmt = 0; };
@@ -414,8 +414,8 @@
       U.uFront.value = Math.min(1, Math.max(0, (ct - .62) / .26)) * ef; frontParts.forEach(m => { m.material.opacity = 1 - U.uFront.value; m.visible = U.uFront.value < .99; }); }
     // the doors swing open as the camera eases past the full view
     const o = smoother(Math.min(1, Math.max(0, (s - SHOT_T * fullAt(SH) + .15) / OPEN))); U.uOpen.value = o;
-    if (o >= .82 && autoEnter && !entered && scrollY < 40) { entered = true; enterAt = now; }
-    if (entered && !scrolled) { scrolled = true; const next = document.getElementById('cuisine'); if (next) glideTo(next.getBoundingClientRect().top + scrollY - 64, 1000); }
+    if (o >= .9 && autoEnter && !entered && scrollY < 40) { entered = true; enterAt = now; }
+    if (entered && !scrolled) { scrolled = true; const next = document.getElementById('cuisine'); if (next) glideTo(next.getBoundingClientRect().top + scrollY - 64, 1200); }
     if (snapCam) { camF.copy(cam.position); lookF.copy(look); snapCam = false; }
     else { const g = 1 - Math.exp(-dt * 9); camF.lerp(cam.position, g); lookF.lerp(look, g); }
     cam.position.copy(camF); cam.lookAt(lookF);
