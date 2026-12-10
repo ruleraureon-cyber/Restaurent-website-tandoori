@@ -3,8 +3,8 @@
 <meta name="description" content="Indian Cottage Tandoori, 74–76 High Street, Shoreham-by-Sea. Indian restaurant and takeaway: eat in, collection (10% off) or free delivery within 3 miles. Open 7 days.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/site.css?v=20261203a">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;700&family=Anton&display=swap">
+<link rel="stylesheet" href="css/site.css?v=20261210a">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Restaurant","name":"Indian Cottage Tandoori","servesCuisine":"Indian","priceRange":"££","telephone":"+441273453379","email":"info@indiancottagetandoori.com","url":"https://indiancottagetandoori.com/","menu":"https://indiancottagetandoori.com/menu/","acceptsReservations":true,"address":{"@type":"PostalAddress","streetAddress":"74-76 High Street","addressLocality":"Shoreham-by-Sea","addressRegion":"West Sussex","postalCode":"BN43 5DB","addressCountry":"GB"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"12:00","closes":"14:30"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"17:00","closes":"23:30"}],"sameAs":["https://www.facebook.com/indiancottagetandoorishoreham/","https://www.instagram.com/indiancottagetandoori/"]}</script>
 
 <a class="skip" href="#menu">Skip to the menu</a>
@@ -48,16 +48,24 @@
     </div>
   </section>
 
-  <section class="band showcase-band" aria-labelledby="scTitle">
-    <div class="in">
-      <div class="head"><h2 id="scTitle">Signature Dishes</h2><p>Drag or swipe to turn the table. Move over a dish to see it from every side, and tap it for the details.</p></div>
-      <div class="showcase" id="showcase" tabindex="0" aria-roledescription="carousel" aria-label="Signature dishes">
-        <canvas aria-hidden="true"></canvas>
-        <div class="sc-flatlist"></div>
-        <div class="sc-cap" aria-live="polite"></div>
-        <div class="sc-nav"><button class="sc-arrow" data-prev aria-label="Previous dish">&#8592;</button><div class="sc-dots"></div><button class="sc-arrow" data-next aria-label="Next dish">&#8594;</button></div>
-      </div>
+  <section class="band showcase-band lazy-susan" id="table" aria-labelledby="scTitle">
+    <div class="ls-mood" aria-hidden="true"></div>
+    <div class="ls-light" aria-hidden="true"></div>
+    <canvas class="ls-spice" aria-hidden="true"></canvas>
+    <div class="ls-top">
+      <h2 id="scTitle" data-split="1">Signature dishes</h2>
+      <p class="ls-moment"><em id="lsMoment">Tonight</em><span id="lsClock">--:--</span></p>
+      <p class="ls-word in" id="lsWord" aria-hidden="true">Mossala</p>
     </div>
+    <div class="showcase" id="showcase" tabindex="0" aria-roledescription="carousel" aria-label="Signature dishes">
+      <canvas aria-hidden="true"></canvas>
+      <div class="sc-flatlist"></div>
+    </div>
+    <div class="ls-foot">
+      <div class="ls-hint"><svg class="ls-dial" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27"/><g class="ls-ticks"><circle cx="30" cy="6" r="1.8"/><circle cx="54" cy="30" r="1.8"/><circle cx="30" cy="54" r="1.8"/><circle cx="6" cy="30" r="1.8"/></g><line data-h x1="30" y1="30" x2="30" y2="17"/><line data-h x1="30" y1="30" x2="30" y2="10" class="mn"/><circle cx="30" cy="30" r="2.4" class="hub"/></svg><p>Spin the table<br>Tap a dish to order</p></div>
+      <div class="ls-arrows"><button class="ls-arrow" data-prev aria-label="Previous dish">&#8592;</button><button class="ls-arrow go" data-next aria-label="Next dish">&#8594;</button></div>
+    </div>
+    <div class="ls-card" id="lsCard" role="dialog" aria-label="Dish" hidden></div>
   </section>
 
   <!-- 04 THE MENU -->
@@ -259,12 +267,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="js/app.js?v=20261203a"></script>
-<script src="js/flythrough.js?v=20261203a"></script>
-<script src="js/showcase.js?v=20261203a"></script>
-<script src="js/xmas.js?v=20261203a"></script>
-<script src="js/livephoto.js?v=20261203a"></script>
-<script src="js/sea.js?v=20261203a"></script>
-<script src="js/cinema.js?v=20261203a"></script>
-<script src="js/assistant.js?v=20261203a"></script>
-<script src="js/findus.js?v=20261203a"></script>
+<script src="js/app.js?v=20261210a"></script>
+<script src="js/flythrough.js?v=20261210a"></script>
+<script src="js/showcase.js?v=20261210a"></script>
+<script src="js/xmas.js?v=20261210a"></script>
+<script src="js/livephoto.js?v=20261210a"></script>
+<script src="js/sea.js?v=20261210a"></script>
+<script src="js/cinema.js?v=20261210a"></script>
+<script src="js/assistant.js?v=20261210a"></script>
+<script src="js/findus.js?v=20261210a"></script>
