@@ -49,7 +49,7 @@
   const tFacade = tex(HD ? 'img/exterior-hd.jpg' : 'img/exterior.jpg', true), tDepth = tex('img/exterior-depth.png'), tFx = tex('img/exterior-fx.png'), tMatte = tex('img/exterior-matte.png');
 
   /* the cottage, in relief */
-  const U = { map: { value: tFacade }, dep: { value: tDepth }, fx: { value: tFx }, uT: { value: 0 }, uOpen: { value: 0 }, uNight: { value: D.night }, uGold: { value: D.gold }, uGust: { value: 0 }, uFront: { value: 1 }, matte: { value: tMatte }, haze: { value: C('#d3dcdd') } };
+  const U = { map: { value: tFacade }, dep: { value: tDepth }, fx: { value: tFx }, uT: { value: 0 }, uOpen: { value: 0 }, uNight: { value: D.night }, uGold: { value: D.gold }, uGust: { value: 0 }, uFront: { value: 1 }, matte: { value: tMatte }, haze: { value: C('#1a2540') } };
   const facade = new T.Mesh(new T.PlaneGeometry(W, H, small ? 160 : 260, small ? 100 : 160), new T.ShaderMaterial({ uniforms: U, transparent: true,
     vertexShader: `uniform sampler2D dep;varying vec2 vUv;varying vec3 vW;void main(){vUv=uv;vec3 p=position;float d=texture2D(dep,uv).r;p.z+=(d-.42)*1.5*smoothstep(.05,.3,d);vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: `uniform sampler2D map,dep,fx,matte;uniform vec3 haze;uniform float uT,uOpen,uNight,uGold,uGust,uFront;varying vec2 vUv;varying vec3 vW;
@@ -68,7 +68,15 @@
         if(vUv.y<.035)discard;
         // light it like the rest of the coast: low sun from the left, drifting cloud shadows, glints on the leaded glass
         float fl2=.5+.5*sin(uT*5.3+h(floor(vUv*24.))*40.)*sin(uT*2.1+h(floor(vUv*12.))*20.);c*=1.+m.r*(.1*fl2-.03);c+=m.r*vec3(.06,.03,0.)*fl2;
-        c=mix(c,haze,.02);
+        // moonlight: the walls, roof and chimneys take the cool night light, brighter on the side facing the moon;
+        // anything that gives off its own warm light (lit windows, lanterns, the glow inside the doors) stays warm
+        { vec3 sm=texture2D(map,uv,4.5).rgb; float slum=dot(sm,vec3(.3,.59,.11)); // a soft, blurred look at the light, so the grade never goes blotchy
+          float spill=smoothstep(.3,.62,sm.r-sm.b)*smoothstep(.12,.45,slum);            // lantern and window light falling on the walls
+          float lit=smoothstep(.55,.85,c.r-c.b)*smoothstep(.3,.7,dot(c,vec3(.3,.59,.11))); // the lamps and lit glass themselves
+          float own=clamp(max(lit,spill*.7),0.,1.); // (the glass map also covers lamp-lit wall, so it's left out here)
+          vec3 moon=c*vec3(.3,.37,.56)*(.8+.34*smoothstep(.15,1.,vUv.x))+vec3(.008,.013,.03);
+          c=mix(moon,c*1.04,own); }
+        c=mix(c,haze,.04);
         float a=mt*smoothstep(0.,.03,vUv.x)*smoothstep(1.,.985,vUv.x)*smoothstep(.035,.078,vUv.y)*uFront;
         gl_FragColor=linearToOutputTexel(vec4(c,a));}` }));
   facade.position.y = H / 2; scene.add(facade);
@@ -196,7 +204,7 @@
   function leaf(u0, u1, side) {
     const g = new T.PlaneGeometry(dW / 2, dH), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), DOOR.v0 + uv.getY(i) * (DOOR.v1 - DOOR.v0));
-    const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: tFacade, alphaMap: boardCut, alphaTest: .5, side: T.DoubleSide, color: C('#ffffff').multiplyScalar(1 - D.night * .6) }));
+    const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: tFacade, alphaMap: boardCut, alphaTest: .5, side: T.DoubleSide, color: C('#8792b4') })); // the same moonlight as the walls
     const pivot = new T.Group(); m.position.x = side * dW / 4; pivot.add(m);
     pivot.position.set(side > 0 ? wx(DOOR.u0) : wx(DOOR.u1), wy(DOOR.v0) + dH / 2, dz); scene.add(pivot); return pivot;
   }
