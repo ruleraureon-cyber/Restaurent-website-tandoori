@@ -685,3 +685,4 @@ body.printing .receipt{background:#fff;color:#000;padding:0;font-size:12px}
 .demo.bad p{flex:1 1 auto;display:block;white-space:normal}
 @media (max-width:860px){.app{align-content:start}
 }
+.house legend+*{clear:both}
