@@ -12,7 +12,7 @@ export function cutFor(cat, grp, name) {
 export const PLAN = [[2, 9, 17], [4, 29, 17], [4, 50, 17], [2, 71, 17], [2, 91, 17], [6, 14, 50], [4, 38, 50], [4, 60, 50], [6, 84, 50], [2, 9, 83], [4, 29, 83], [2, 50, 83], [4, 71, 83], [2, 91, 83]].map(([seats, x, y], i) => ({ id: i + 1, seats, x, y }));
 const p = v => Math.round(v * 100);
 export const TEAM = { receptionist: true, orders: true, tables: true, stock: true, sales: true };
-export const RULES = { partyMax: 8, orderMax: 15000, refundMax: 0, supplyMax: 10000, awayDays: 60, foodPct: 30, appPct: 14 };
+export const RULES = { partyMax: 8, orderMax: 15000, refundMax: 0, supplyMax: 0, awayDays: 60, foodPct: 30, appPct: 25, capacity: 40 };
 export const beginning = (menu, web) => ({
   settings: { name: 'The Indian Cottage Tandoori', address: '74-76 High Street, Shoreham-by-Sea', phone: web.phone1, hours: web.hours, auto: true, team: TEAM, rules: RULES,
     setMeal: { price: p(web.setMeal.price), extra: p(web.setMeal.surcharge) }, collection: { pct: web.collection.discountPct, min: p(web.collection.min) },

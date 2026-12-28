@@ -52,7 +52,7 @@ export async function rpc(fn, args = {}) {
 /* The shared state */
 export const link = { D: empty(), me: null, practice: false, trouble: false, waiting: 0, ready: false, on: () => {}, fail: () => {}, lost: () => {} };
 let core = empty(), rev = 0, queue = [], skew = 0, token = null, busy = false, timer;
-export const now = () => Date.now() + skew;
+export const now = () => Date.now() + (link.practice ? shift : skew);
 const clone = d => ({ ...d, ...Object.fromEntries(TABLES.map(t => [t, new Map(d[t])])) });
 function rebuild() { link.D = clone(core); for (const op of queue) try { apply(link.D, op, link.me, op.t); } catch {} link.waiting = queue.length; }
 const store = () => { LS.set('queue', queue.length ? { me: link.me?.id, queue } : null); };
@@ -108,7 +108,7 @@ export const desk = {
     queue = LS.get('queue')?.queue || []; await turn(); if (token && !link.ready) throw new Error('No connection to the database. Check the internet and try again.');
   },
   lock() { clearTimeout(timer); if (token) rpc('lock_desk', { k: token }).catch(() => {}); token = null; LS.set('desk', null); },
-  practice(d, me) { clearTimeout(timer); token = null; queue = []; skew = shift; core = d; link.me = me; link.practice = true; link.ready = true; link.D = clone(core); },
+  practice(d, me) { clearTimeout(timer); token = null; queue = []; skew = 0; core = d; link.me = me; link.practice = true; link.ready = true; link.D = clone(core); },
 };
 // The assistant's server: it holds the paid key, checks the manager's PIN session and passes the conversation on
 export async function ask(messages) {

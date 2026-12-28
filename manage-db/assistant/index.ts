@@ -19,13 +19,13 @@ How to work
 
 Kinds of change and their details. Leave out anything that stays the same when you update something by id.
 - answer {id, ok}: say yes or no to something waiting in "approvals", suggestions included.
-- item {id, price, name, descr, cat, grp, stock, popular, hidden, kitchen}: change a dish. Without an id it adds a dish and needs name, cat and price. hidden takes it off the menu. kitchen false is for drinks and other things the kitchen does not make. stock is the id of the stock line it uses.
+- item {id, price, name, descr, cat, grp, stock, popular, hidden, kitchen, allergens}: change a dish. allergens is a comma-separated list, only ever what the manager tells you. Without an id it adds a dish and needs name, cat and price. hidden takes it off the menu. kitchen false is for drinks and other things the kitchen does not make. stock is the id of the stock line it uses.
 - soldout {id, off}: off true stops selling a dish, false brings it back.
 - count {id, amount}: portions counted for a stock line. stockline {id, name, low, start, cost}: low is when to warn, start is the full amount, cost is pence per portion. supply {stock, qty, cost}: add to the buying list. arrive {id}: a supply came in.
 - book {id, name, party, day, time, phone, note}: time as HH:MM in 24 hours. Without an id it makes a booking. bookstate {id, state}: booked, cancelled or noshow.
 - seat {tables: [numbers], party, name, booking}: booking is a booking id. move {sitting, tables}. leave {sitting}.
 - order {type, sitting, name, phone, addr, src, allergy, lines: [{id, q, note}]}: type is table, collection or delivery; a table order needs sitting; others need name and phone, and delivery needs addr. A set meal line is {id: "set", q, parts: [starter id, main id, side or nan id]}.
-- status {order, to}: cooking, ready or done. void {order, k}: take one of a dish off an order, k is the dish's k in the open orders. unsend {order}. disc {sitting or order, pct}.
+- status {order, to}: new, cooking, ready or done. void {order, k}: take one of a dish off an order, k is the dish's k in the open orders. unsend {order}. disc {sitting or order, pct}.
 - pay {sitting or order, how, amt}: how is card or cash. It records a payment already taken. unpay {id}: undo one from the last ten minutes. refund {payment, amt}: payment is an id from "payments".
 - message {id, via, name, contact, text, stars, reply, state}: state is new, callback or answered. person {phone, name, note}: a note about a customer.
 - staff {id, name, role, rate, active}: role is manager, floor, kitchen or driver, rate is pence an hour, active false removes them. New staff and PINs are finished by the manager on a form, which this opens. rota {staff, day, shift}: shift is Off, Lunch, Evening or All day. shift {id, start, stop}: correct a clocked shift, ISO times.

@@ -13,19 +13,19 @@ async function pdf(tabs) {
   const S = link.D.settings;
   tabs.forEach((t, n) => {
     if (n) doc.addPage();
-    doc.setFillColor(125, 31, 42); doc.rect(0, 0, W, 3, 'F');
-    doc.setFont('Cormorant', 'normal'); doc.setTextColor(125, 31, 42); doc.setFontSize(13); doc.text(S.name, 15, 15);
+    doc.setFillColor(151, 32, 60); doc.rect(0, 0, W, 3, 'F');
+    doc.setFont('Cormorant', 'normal'); doc.setTextColor(151, 32, 60); doc.setFontSize(13); doc.text(S.name, 15, 15);
     doc.setTextColor(36, 24, 18); doc.setFontSize(27); doc.text(t.title, 15, 27);
     doc.setFont('Manrope', 'normal'); doc.setFontSize(10); doc.setTextColor(95, 78, 62); doc.text(t.sub, 15, 34);
     if (t.total) { const i = t.cols.map(c => c.k).lastIndexOf('money'), j = i < 0 ? t.cols.map(c => c.k).lastIndexOf('num') : i; doc.setFont('Cormorant', 'normal'); doc.setFontSize(27); doc.setTextColor(36, 24, 18); doc.text(show(t.total[j], t.cols[j]), W - 15, 27, { align: 'right' }); doc.setFont('Manrope', 'normal'); doc.setFontSize(10); doc.setTextColor(95, 78, 62); doc.text(t.cols[j].h.toLowerCase() + ' in all', W - 15, 34, { align: 'right' }); }
     const style = Object.fromEntries(t.cols.map((c, i) => [i, c.k ? { halign: 'right' } : {}]));
     doc.autoTable({
       startY: 41, margin: { left: 15, right: 15, top: 16, bottom: 18 }, head: [t.cols.map((c, i) => ({ content: c.h, styles: style[i] }))], body: t.rows.length ? t.rows.map(r => r.map((v, i) => show(v, t.cols[i]))) : [[{ content: 'Nothing to show for this period.', colSpan: t.cols.length }]], foot: t.total ? [t.total.map((v, i) => ({ content: show(v, t.cols[i]), styles: style[i] }))] : undefined, showFoot: 'lastPage', theme: 'plain', rowPageBreak: 'avoid',
-      styles: { font: 'Manrope', fontSize: 8.6, cellPadding: { top: 2, bottom: 2, left: 1.2, right: 2.4 }, textColor: [36, 24, 18], lineColor: [215, 201, 178], lineWidth: { bottom: .2 }, overflow: 'linebreak' }, headStyles: { fontStyle: 'bold', textColor: [125, 31, 42], lineColor: [125, 31, 42], lineWidth: { bottom: .5 } }, footStyles: { fontStyle: 'bold', lineColor: [36, 24, 18], lineWidth: { top: .5 } }, columnStyles: style,
+      styles: { font: 'Manrope', fontSize: 8.6, cellPadding: { top: 2, bottom: 2, left: 1.2, right: 2.4 }, textColor: [36, 24, 18], lineColor: [215, 201, 178], lineWidth: { bottom: .2 }, overflow: 'linebreak' }, headStyles: { fontStyle: 'bold', textColor: [151, 32, 60], lineColor: [151, 32, 60], lineWidth: { bottom: .5 } }, footStyles: { fontStyle: 'bold', lineColor: [36, 24, 18], lineWidth: { top: .5 } }, columnStyles: style,
     });
   });
   const pages = doc.getNumberOfPages(), t = now();
-  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFont('Manrope', 'normal'); doc.setFontSize(8); doc.setTextColor(120, 102, 84); doc.text(`${S.address}. Made ${dayFull(lon(t).day)}, ${clock(t, 1)}${link.practice ? '. Practice figures, not real.' : ''}`, 15, H - 8); doc.text(`${i} of ${pages}`, W - 15, H - 8, { align: 'right' }); }
+  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFont('Manrope', 'normal'); doc.setFontSize(8); doc.setTextColor(120, 102, 84); doc.text(`${S.address}. Made ${dayFull(lon(t).day)}, ${clock(t, 1)}${link.practice ? '. Demo figures, not real.' : ''}`, 15, H - 8); doc.text(`${i} of ${pages}`, W - 15, H - 8, { align: 'right' }); }
   return doc.output('blob');
 }
 async function xlsx(tabs) {
@@ -34,7 +34,7 @@ async function xlsx(tabs) {
   return writeXlsxFile(tabs.map(t => ({
     sheet: t.title.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31), stickyRowsCount: 4, orientation: t.cols.length > 6 ? 'landscape' : undefined,
     columns: t.cols.map((c, i) => ({ width: Math.min(60, Math.max(11, c.h.length + 3, ...t.rows.map(r => show(r[i], c).length + 2))) })),
-    data: [[{ type: String, value: t.title, fontWeight: 'bold', fontSize: 16, textColor: '#7d1f2a' }], [{ type: String, value: `${link.D.settings.name}. ${t.sub}${link.practice ? '. Practice figures, not real.' : ''}` }], [], t.cols.map(c => ({ type: String, value: c.h, ...B, backgroundColor: '#7d1f2a', textColor: '#ffffff', align: c.k ? 'right' : 'left' })),
+    data: [[{ type: String, value: t.title, fontWeight: 'bold', fontSize: 16, textColor: '#97203c' }], [{ type: String, value: `${link.D.settings.name}. ${t.sub}${link.practice ? '. Demo figures, not real.' : ''}` }], [], t.cols.map(c => ({ type: String, value: c.h, ...B, backgroundColor: '#97203c', textColor: '#ffffff', align: c.k ? 'right' : 'left' })),
       ...t.rows.map(r => r.map((v, i) => cell(v, t.cols[i]))), ...(t.total ? [t.total.map((v, i) => cell(v, t.cols[i], { ...B, topBorderStyle: 'thin' }))] : [])],
   }))).toBlob();
 }

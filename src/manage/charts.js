@@ -1,22 +1,33 @@
-// Two quiet charts: takings through a day against the same day last week, and takings by day.
+// Sales through the day against the same day last week, sales by day and by half hour, and shares by channel.
 import { gbp, sum } from './rules.js';
-import { lon, workday, hm, dayShort, esc } from './util.js';
-const nice = v => { const p = 10 ** Math.floor(Math.log10(v || 1)); return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map(x => x * p).find(x => x >= v) || v; };
-const short = p => '£' + (p >= 100000 ? (p / 100000).toFixed(p % 100000 ? 1 : 0) + 'k' : Math.round(p / 100));
-export function dayLine(today, before, nowMin) {
-  const m = p => { const x = lon(p.at).min; return x < 240 ? x + 1440 : x; }, run = (l, end) => { let t = 0; const out = [[0, 0]]; for (const p of [...l].sort((a, b) => a.at < b.at ? -1 : 1)) { t += p.amt; out.push([m(p), t]); } if (end) out.push([end, t]); return out; };
-  const nowM = nowMin < 240 ? nowMin + 1440 : nowMin, all = [...today, ...before].map(m), lo = Math.min(1020, nowM - 60, ...all) - 10, hi = Math.max(1430, nowM, ...all), top = nice(Math.max(1000, sum(today, p => p.amt), sum(before, p => p.amt)));
-  const a = run(today, nowM), b = run(before, hi); a[0][0] = b[0][0] = lo; const X = v => (v - lo) / (hi - lo) * 100, Y = v => 100 - v / top * 100, path = l => l.map(([x, y], i) => (i ? `H${X(x).toFixed(2)}V${Y(y).toFixed(2)}` : `M${X(x).toFixed(2)} ${Y(y).toFixed(2)}`)).join(''), end = a.at(-1), bEnd = b.at(-1), hours = []; for (let h = Math.ceil(lo / 60) * 60; h <= hi; h += hi - lo > 600 ? 180 : 60) hours.push(h);
-  return `<figure class="line" data-chart='${esc(JSON.stringify({ lo, hi, top, a, b }))}' aria-label="Takings so far today, ${gbp(end[1])}, against ${gbp(bEnd[1])} by close on the same day last week"><div class="plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H100M0 50H100" class="g"/><path d="${path(b)}" class="was"/><path d="${path(a)}" class="is"/></svg><i class="y" style="top:0">${short(top)}</i><i class="y" style="top:50%">${short(top / 2)}</i><i class="dot" style="left:${X(end[0]).toFixed(1)}%;top:${Y(end[1]).toFixed(1)}%"></i><div class="cross" hidden></div><div class="tip" hidden></div></div><div class="xs">${hours.map(h => `<span style="left:${X(h).toFixed(1)}%">${hm(h)}</span>`).join('')}</div><figcaption><span class="k is">Today</span><span class="k was">Same day last week, by the same time and after</span></figcaption></figure>`;
+import { lon, hm, esc, dayName, dayShort } from './util.js';
+// The day in half hours: lunch from noon to two, then five until half past eleven. There is no trade between.
+export const SLOTS = [720, 750, 780, 810, ...Array.from({ length: 13 }, (_, i) => 1020 + i * 30)];
+export const minute = t => { const m = lon(t).min; return m < 240 ? m + 1440 : m; };
+export const slotOf = m => m < 1020 ? Math.max(0, Math.min(3, Math.floor((m - 720) / 30))) : Math.min(16, 4 + Math.floor((m - 1020) / 30));
+const X = m => m <= 840 ? Math.max(0, m - 720) / 30 : m < 1020 ? 4 : Math.min(17, 4 + (m - 1020) / 30);
+const nice = v => { const p = 10 ** Math.floor(Math.log10(v || 1)); return [1, 2, 4, 5, 8, 10].map(x => x * p).find(x => x >= v) || v; };
+const round = p => '£' + Math.round(p / 100).toLocaleString('en-GB');
+export function dayLine(today, before, nowM, label) { // lists of [minute, pence]
+  const run = l => { let t = 0; return [...l].sort((a, b) => a[0] - b[0]).map(([m, v]) => [m, t += v]); }, a = run(today), b = run(before), end = X(nowM), last = a.at(-1)?.[1] || 0, top = nice(Math.max(20000, last, b.at(-1)?.[1] || 0)), Y = v => 100 - v / top * 100, x = u => u / 17 * 100;
+  const upto = (l, m) => l.filter(p => p[0] <= m).at(-1)?.[1] || 0, line = pts => 'M' + pts.map(([u, v]) => x(u).toFixed(2) + ' ' + Y(v).toFixed(2)).join('L');
+  const A = [[0, 0], ...a.map(([m, v]) => [Math.min(end, X(m)), v]), [end, last]], B = [[0, 0], ...[...SLOTS.slice(1, 4), 840, ...SLOTS.slice(5), 1410].map(m => [X(m), upto(b, m)])], ys = [0, .25, .5, .75, 1], hours = [[720, ''], [780, 'few'], [1020, ''], [1140, ''], [1260, 'few'], [1380, '']], marks = [720, 750, 780, 810, 840, ...SLOTS.slice(4), 1410].filter(m => m <= nowM);
+  return `<figure class="chart"><figcaption class="hd"><h2>Revenue today</h2><span class="key"><span class="k1">Today</span><span class="k2">Last ${label}</span></span></figcaption>
+  <div class="plot" data-line='${JSON.stringify({ a, b, end, top, label })}'><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ys.map(y => `<path class="grid" d="M0 ${y * 100}H100"/>`).join('')}<path class="area" d="${line(A)}V100H0Z"/><path class="last" d="${line(B)}"/><path class="today" d="${line(A)}"/></svg><i class="dot" style="left:${x(end)}%;top:${Y(last)}%"></i>${ys.map(y => `<span class="y" style="bottom:${y * 100}%">${round(top * y)}</span>`).join('')}${hours.map(([m, c]) => `<span class="x ${c}" style="left:${x(X(m))}%">${hm(m).replace(':00', '')} pm</span>`).join('')}<div class="tip" data-key="tip" data-own="1" hidden></div></div>
+  <table class="sr"><caption>Revenue by time of day</caption><thead><tr><th>Time</th><th>Today</th><th>Last ${label}</th></tr></thead><tbody>${marks.map(m => `<tr><td>${hm(m, 1)}</td><td>${gbp(upto(a, m))}</td><td>${gbp(upto(b, m))}</td></tr>`).join('')}</tbody></table></figure>`;
 }
-export function dayBars(rows) { // [day, pence]
-  const top = nice(Math.max(1000, ...rows.map(r => r[1]))), step = Math.ceil(rows.length / 8);
-  return `<figure class="bars" aria-label="Takings by day"><div class="plot"><i class="y" style="top:0">${short(top)}</i><i class="y" style="top:50%">${short(top / 2)}</i>${rows.map(([d, v]) => `<span class="stem" tabindex="0" data-tip="${dayShort(d)}, ${gbp(v)}"><i style="height:${Math.max(0, v / top * 100).toFixed(1)}%"></i></span>`).join('')}</div><div class="xb">${rows.map(([d], i) => `<span>${i % step ? '' : dayShort(d).split(' ').slice(rows.length > 14 ? 1 : 0, rows.length > 14 ? 3 : 1).join(' ')}</span>`).join('')}</div></figure>`;
+export function weekBars(rows) { // [day, pence, is today]
+  const top = Math.max(1, ...rows.map(r => r[1]));
+  return `<div class="bars week" role="group" aria-label="Sales by day">${rows.map(([d, v, now]) => `<div tabindex="0" class="${now ? 'now' : ''}" aria-label="${now ? 'Today' : dayName(d)}: ${gbp(v)}"><i style="height:${Math.max(0, v / top * 100)}%"></i><span>${rows.length > 12 ? dayShort(d) + ': ' : ''}${round(v)}</span></div>`).join('')}</div><div class="ticks">${rows.map(([d, , now], i) => `<span>${rows.length > 7 ? i % Math.ceil(rows.length / 8) ? '' : dayShort(d).split(' ').slice(1).join(' ') : now ? 'Today' : dayName(d).slice(0, 3)}</span>`).join('')}</div>`;
 }
-export const share = (rows, all) => rows.map(([n, v]) => `<div class="way"><p class="sum"><span>${esc(n)}</span><b class="num">${gbp(v)}</b></p><i style="width:${all > 0 ? Math.max(0, v / all * 100).toFixed(1) : 0}%"></i></div>`).join('');
+export function hourBars(v, nowM) {
+  const top = Math.max(1, ...v), at = nowM < 720 ? -1 : slotOf(nowM);
+  return `<div class="bars" role="group" aria-label="Sales by half hour">${SLOTS.map((m, i) => `<div tabindex="0" class="${i === at ? 'now' : ''}" aria-label="${hm(m, 1)}: ${gbp(v[i])}"><i style="height:${v[i] / top * 100}%"></i><span>${hm(m, 1)}: ${i > at ? 'not yet' : gbp(v[i])}</span></div>`).join('')}</div><div class="ticks">${SLOTS.map(m => `<span>${m % 60 ? '' : m / 60 % 12 || 12}</span>`).join('')}</div>`;
+}
+export const ways = rows => { const top = Math.max(1, ...rows.map(r => r[1])); return rows.length ? `<ul class="ways">${rows.map(([n, v]) => `<li data-key="${esc(n)}"><span>${esc(n)}</span><b>${gbp(v)}</b><i style="width:${Math.max(0, v / top * 100)}%"></i></li>`).join('')}</ul>` : '<p class="empty">No sales yet today.</p>'; };
 document.addEventListener('pointermove', e => {
-  const f = e.target.closest?.('.line .plot'); document.querySelectorAll('.line .cross:not([hidden]), .line .tip:not([hidden])').forEach(x => { if (!f?.contains(x)) x.hidden = true; }); if (!f) return;
-  const d = JSON.parse(f.parentElement.dataset.chart), r = f.getBoundingClientRect(), k = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), m = d.lo + k * (d.hi - d.lo), at = l => l.filter(p => p[0] <= m).at(-1)?.[1] || 0, now = d.a.at(-1)[0], c = f.querySelector('.cross'), t = f.querySelector('.tip');
-  c.hidden = t.hidden = false; c.style.left = k * 100 + '%'; t.style.left = Math.min(72, k * 100) + '%'; t.innerHTML = `<b>By ${hm(m)}</b>${m <= now ? `<span>Today ${gbp(at(d.a))}</span>` : ''}<span>Last week ${gbp(at(d.b))}</span>`;
+  const p = e.target.closest?.('.plot'); document.querySelectorAll('.plot .tip:not([hidden])').forEach(t => { if (!p?.contains(t)) t.hidden = true; }); if (!p) return;
+  const d = JSON.parse(p.dataset.line), r = p.getBoundingClientRect(), k = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), u = k * 17, m = Math.round(u <= 4 ? 720 + u * 30 : 1020 + (u - 4) * 30), upto = l => l.filter(x => x[0] <= m).at(-1)?.[1] || 0, t = p.querySelector('.tip');
+  t.hidden = false; t.style.left = k > .6 ? '' : k * 100 + 2 + '%'; t.style.right = k > .6 ? (1 - k) * 100 + 2 + '%' : ''; t.innerHTML = `<b>${hm(m, 1)}</b>${u <= d.end ? `Today ${gbp(upto(d.a))}<br>` : ''}Last ${d.label} ${gbp(upto(d.b))}`;
 });
-export { workday };
+export { sum };

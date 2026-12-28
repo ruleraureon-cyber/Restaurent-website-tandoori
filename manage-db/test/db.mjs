@@ -5,7 +5,7 @@ export async function fresh(name = 'cottage_test') {
   const base = process.env.PGURL || 'postgres://postgres@localhost:5432', root = new pg.Client(base + '/postgres');
   await root.connect(); await root.query(`drop database if exists ${name} with (force)`); await root.query(`create database ${name}`); await root.end();
   const pool = new pg.Pool({ connectionString: `${base}/${name}` });
-  await pool.query(here('stub.sql')); await pool.query(here('../001_service.sql'));
+  await pool.query(here('stub.sql')); await pool.query(here('../001_service.sql')); await pool.query(here('../002_board.sql'));
   await pool.query(`insert into app.setup values (extensions.crypt('TEST-CODE', extensions.gen_salt('bf')))`);
   const rpc = async (user, fn, args) => {
     const c = await pool.connect();

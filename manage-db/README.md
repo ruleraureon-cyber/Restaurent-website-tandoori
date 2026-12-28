@@ -5,6 +5,7 @@ The screens are in `src/manage/` and go online with the website, at `/manage/`. 
 | File | What it is |
 | --- | --- |
 | `001_service.sql` | The whole database: tables, rules and the ten functions the screens may call. Nothing else can be reached from outside. |
+| `002_board.sql` | Added later: order numbers, the New column, drivers, the waiting list, allergens and dish photos. |
 | `assistant/index.ts` | The assistant's server, a Supabase Edge Function named `assistant`. It needs the secret `ANTHROPIC_API_KEY`; without it the assistant still understands plain commands. |
 | `test/` | Checks that run on a computer with Postgres and no internet. |
 

@@ -61,7 +61,7 @@ export function apply(D, { uid, kind, a, via }, me, now) {
   const K = {
     seat() {
       free(a.tables);
-      if (a.booking) { if (D.bookings.get(a.booking)?.state !== 'booked') bad('That booking has already been seated or cancelled.'); set('bookings', a.booking, { state: 'seated' }); }
+      if (a.booking) { if (!['booked', 'waiting'].includes(D.bookings.get(a.booking)?.state)) bad('That booking has already been seated or cancelled.'); set('bookings', a.booking, { state: 'seated' }); }
       D.sittings.set(a.id, { id: a.id, tables: [...a.tables].sort((x, y) => x - y), party: a.party, name: a.name || 'Walk-in', booking: a.booking || null, at: T, closed: null, disc: 0 });
     },
     move() { if (s.closed) bad('That table has already been cleared.'); free(a.tables, s.id); set('sittings', s.id, { tables: [...a.tables].sort((x, y) => x - y) }); },
@@ -76,11 +76,12 @@ export function apply(D, { uid, kind, a, via }, me, now) {
       if (a.type === 'delivery' && total(lines) < c.delivery.min) bad('That is below the smallest delivery order.');
       putStock(D, lines, -1); watch(D, T);
       const held = a.type !== 'table' && helps('orders') && total(lines) > rl.orderMax;
-      D.orders.set(a.id, { id: a.id, type: a.type, sitting: a.sitting || null, name: a.name || '', phone: a.phone || '', addr: a.addr || '', src: a.type === 'table' ? 'Dining room' : a.src || 'Phone', allergy: a.allergy || '', at: T, due: a.due || null, status: held ? 'held' : lines.some(l => l.kit) ? 'cooking' : 'done', lines,
+      D.orders.set(a.id, { id: a.id, type: a.type, sitting: a.sitting || null, name: a.name || '', phone: a.phone || '', addr: a.addr || '', src: a.type === 'table' ? 'Dining room' : a.src || 'Phone', allergy: a.allergy || '', at: T, due: a.due || null, status: held ? 'held' : lines.some(l => l.kit) ? 'new' : 'done', no: Math.max(400, ...vals(D.orders).map(x => x.no || 0)) + 1, driver: '', lines,
         off_pct: a.type === 'collection' ? c.collection.pct : 0, off_min: c.collection.min, fee: a.type === 'delivery' ? c.delivery.fee : 0, disc: 0, closed: null });
       if (held) ask('order:' + a.id, 'order', 'A large order for ' + a.name, `It comes to ${gbp(total(lines))}. The kitchen has not been told yet.`, { order: a.id });
     },
     status() { if (o.status === 'cancelled' || o.status === 'held') bad('That order was cancelled or still needs an OK.'); set('orders', o.id, { status: a.to, closed: o.type === 'table' ? o.closed : a.to === 'done' && owedOrder(D, o) <= 0 ? T : null }); },
+    driver() { set('orders', o.id, { driver: a.driver || '' }); },
     strike() { set('orders', o.id, { lines: o.lines.map(l => l.k === a.k ? { ...l, off: a.off } : l) }); },
     void() {
       if (o.closed || o.status === 'cancelled') bad('That order is already closed.');
@@ -120,8 +121,8 @@ export function apply(D, { uid, kind, a, via }, me, now) {
       D.payments.set(a.id, { ...p, id: a.id, amt: -a.amt, at: T, refund_of: p.id, by_staff: me.id });
     },
     book() {
-      const held = helps('tables') && a.party > rl.partyMax;
-      D.bookings.set(a.id, { state: 'booked', phone: '', note: '', ...D.bookings.get(a.id), ...a, ...(held ? { state: 'asked' } : {}) });
+      const held = helps('tables') && a.party > rl.partyMax && a.state !== 'waiting';
+      D.bookings.set(a.id, { state: 'booked', phone: '', note: '', src: via ? 'AI' : 'Staff', ...D.bookings.get(a.id), ...a, ...(held ? { state: 'asked' } : {}) });
       if (held) ask('party:' + a.id, 'party', `A table for ${a.party}, ${a.name}`, `${long(a.day, a.time)}. ${a.note || ''}`, { booking: a.id });
     },
     bookstate() {
@@ -132,14 +133,14 @@ export function apply(D, { uid, kind, a, via }, me, now) {
     soldout() { set('items', a.id, { off: a.off, ran_out: false }); },
     count() { set('stock', a.id, { amount: a.amount }); watch(D, T); },
     stockline() { D.stock.set(a.id, { amount: null, start: 0, cost: 0, ...D.stock.get(a.id), ...a }); },
-    item() { D.items.set(a.id, { off: false, ran_out: false, popular: false, grp: '', cut: '', sort: 9999, hidden: false, kitchen: true, descr: '', ...D.items.get(a.id), ...a, stock: a.stock || null }); },
+    item() { D.items.set(a.id, { off: false, ran_out: false, popular: false, grp: '', cut: '', sort: 9999, hidden: false, kitchen: true, descr: '', allergens: '', photo: '', ...D.items.get(a.id), ...a, stock: a.stock || null }); },
     tables() {
       const ids = a.list.map(t => t.id); for (const g of vals(D.sittings)) if (!g.closed) for (const t of g.tables) if (!ids.includes(t)) bad(`Table ${t} has guests, so it cannot be removed yet.`);
       for (const t of vals(D.tables)) if (!ids.includes(t.id)) set('tables', t.id, { gone: true }); for (const t of a.list) D.tables.set(t.id, { ...t, gone: false });
     },
     settings() { D.settings = { ...D.settings, ...a }; },
     staff() { const { pin, ...x } = a; if (pin && !/^\d{4,6}$/.test(pin)) bad('Use 4 to 6 digits for the PIN.'); if (!pin && !D.staff.has(a.id)) bad('Give them a PIN.'); set('staff', a.id, x); if (!vals(D.staff).some(x => x.active && x.role === 'manager')) { bad('There must be at least one manager.'); } },
-    clock() { const c = vals(D.shifts).find(x => x.staff_id === me.id && !x.stop); if (a.on) { if (!c) D.shifts.set(a.id, { id: a.id, staff_id: me.id, start: T, stop: null }); } else if (c) set('shifts', c.id, { stop: T }); },
+    clock() { const who = boss && a.staff || me.id, c = vals(D.shifts).find(x => x.staff_id === who && !x.stop); if (a.on) { if (!c) D.shifts.set(a.id, { id: a.id, staff_id: who, start: T, stop: null }); } else if (c) set('shifts', c.id, { stop: T }); },
     shift() { set('shifts', a.id, { start: a.start, stop: a.stop }); },
     rota() { D.rota.set(a.staff + a.day, { id: a.staff + a.day, staff_id: a.staff, day: a.day, shift: a.shift }); },
     ask() { const p = D.payments.get(a.data.payment); if (p && (p.undone || p.amt < a.data.amt)) bad('That payment was not found.'); ask(a.id, a.kind, a.title, a.why || '', a.kind === 'timeoff' ? { ...a.data, staff: me.id } : a.data); },
@@ -149,7 +150,7 @@ export function apply(D, { uid, kind, a, via }, me, now) {
       if (q.state !== 'open') bad('That has already been answered.');
       set('asks', q.id, done); const d = q.data;
       if (q.kind === 'party') { if (D.bookings.get(d.booking)?.state === 'asked') set('bookings', d.booking, { state: a.ok ? 'booked' : 'cancelled' }); }
-      else if (q.kind === 'order') { const x = D.orders.get(d.order); if (x?.status === 'held') { if (!a.ok) { putStock(D, x.lines, 1); watch(D, T); } set('orders', x.id, a.ok ? { status: 'cooking', at: T } : { status: 'cancelled', closed: T }); } }
+      else if (q.kind === 'order') { const x = D.orders.get(d.order); if (x?.status === 'held') { if (!a.ok) { putStock(D, x.lines, 1); watch(D, T); } set('orders', x.id, a.ok ? { status: 'new', at: T } : { status: 'cancelled', closed: T }); } }
       else if (!a.ok) return;
       else if (q.kind === 'refund') { a = { id: crypto.randomUUID(), payment: d.payment, amt: d.amt }; K.refund(); }
       else if (q.kind === 'supply') { const u = crypto.randomUUID(); D.supplies.set(u, { id: u, ...d, at: T, arrived: null }); }
@@ -161,5 +162,5 @@ export function apply(D, { uid, kind, a, via }, me, now) {
     person() { const phone = a.phone.replace(/\D/g, ''); D.people.set(phone, { id: phone, phone, name: a.name || '', note: a.note || '' }); },
   };
   K[kind]();
-  if ((boss || D.all) && uid && kind !== 'strike' && kind !== 'clock') { const { pin, ...x } = a; D.ops.set(uid, { id: uid, at: T, staff: me.id, kind, a: x, via: via || '' }); }
+  if ((boss || D.all) && uid && kind !== 'strike' && kind !== 'clock') { const { pin, photo, ...x } = a; D.ops.set(uid, { id: uid, at: T, staff: me.id, kind, a: x, via: via || '' }); }
 }
