@@ -6,6 +6,7 @@ import { SECTIONS, DATED, section } from './sections.js';
 import { makeFile } from './files.js';
 import { describe } from './story.js';
 import { decisions, answer } from './ideas.js';
+import { spot } from './start.js';
 
 export const chat = { log: [], busy: false, basic: false, on: () => {}, people: () => [], staffForm: () => {} };
 let talk = [], turnNo = 0;
@@ -33,7 +34,7 @@ function fill(kind, d) {
   if (kind === 'person') { const p = D.people.get(String(d.phone).replace(/\D/g, '')); return { name: p?.name, note: p?.note, ...d }; }
   if (kind === 'rota') { had(D.staff, d.staff, 'member of staff'); if (!['Off', 'Lunch', 'Evening', 'All day'].includes(d.shift) || !/^\d{4}-\d\d-\d\d$/.test(d.day)) stop('Give the day as YYYY-MM-DD and the shift as Off, Lunch, Evening or All day.'); }
   if (kind === 'staff') { if ('pin' in d || !d.id) { chat.staffForm(d); stop('PINs are private, so new staff and PIN changes are finished by the owner. The staff form is now open on the People page with these details filled in.'); } const { rev, ...s } = { ...had(D.staff, d.id, 'member of staff'), ...d }; return s; }
-  if (kind === 'tables') { let list = vals(D.tables).filter(t => !t.gone).map(({ id, seats, x, y }) => ({ id, seats, x, y })); if (d.list) list = d.list.map((t, i) => ({ x: 9 + i % 5 * 20, y: 17 + Math.floor(i / 5) % 3 * 33, ...D.tables.get(t.id), ...t })).map(({ id, seats, x, y }) => ({ id, seats, x, y })); else if (d.remove) list = list.filter(t => t.id !== d.remove); else { const t = list.find(t => t.id === d.id); t ? Object.assign(t, d) : list.push({ x: 50, y: 50, seats: 4, ...d }); } return { list }; }
+  if (kind === 'tables') { let list = vals(D.tables).filter(t => !t.gone).map(({ id, seats, x, y }) => ({ id, seats, x, y })); if (d.list) list = d.list.map((t, i) => ({ ...spot(i), ...D.tables.get(t.id), ...t })).map(({ id, seats, x, y }) => ({ id, seats, x, y })); else if (d.remove) list = list.filter(t => t.id !== d.remove); else { const t = list.find(t => t.id === d.id); t ? Object.assign(t, d) : list.push({ x: 50, y: 50, seats: 4, ...d }); } return { list }; }
   if (kind === 'settings') { const S = D.settings, n = {}; for (const [k, v] of Object.entries(d)) { if (!SETTINGS[k] || typeof v !== SETTINGS[k] || v === null) stop(`"${k}" is not a setting, or has the wrong kind of value.`); if (SETTINGS[k] === 'object') { if (k !== 'tips') for (const [x, y] of Object.entries(v)) if (!(x in (S[k] || {})) || typeof y !== typeof S[k][x]) stop(`"${k}.${x}" is not a setting, or has the wrong kind of value.`); n[k] = { ...S[k], ...v }; } else n[k] = v; } return n; }
   return NEW.includes(kind) ? { ...d, id: uid() } : d;
 }

@@ -1,7 +1,7 @@
 // Plays a few hundred random but sensible service actions through the database and through src/manage/rules.js,
 // and checks that both agree. Run: PGURL=postgres://postgres@localhost:5432 node manage-db/test/parity.test.mjs
 import assert from 'node:assert/strict'; import { randomUUID as uid } from 'node:crypto'; import { readFileSync } from 'node:fs';
-import { fresh } from './db.mjs'; import { TABLES, empty, apply, vals, owedOrder, owedSitting } from '../../src/manage/rules.js'; import { beginning } from '../../src/manage/start.js';
+import { fresh } from './db.mjs'; import { workday } from '../../src/manage/util.js'; import { TABLES, empty, apply, vals, owedOrder, owedSitting } from '../../src/manage/rules.js'; import { beginning } from '../../src/manage/start.js';
 const read = f => JSON.parse(readFileSync(new URL('../../src/data/' + f, import.meta.url)));
 const db = await fresh('cottage_test_' + (process.env.SEED || 7)), owner = await db.user('owner@example.test'), other = await db.user('stranger@example.test');
 const no = async (p, re) => { try { await p; } catch (e) { assert.match(e.message, re); return; } assert.fail('should have been refused: ' + re); };
@@ -29,7 +29,7 @@ const line = () => { const i = pick(vals(D.items)); return { k: uid(), id: i.id,
 const setm = () => ({ k: uid(), id: 'set', q: 1, parts: [pick(vals(D.items).filter(i => i.cat === 'Starters')).id, pick(vals(D.items).filter(i => /Curries|Mossala/.test(i.cat))).id, pick(vals(D.items).filter(i => /Nan Breads/.test(i.grp))).id] });
 const open = () => vals(D.sittings).filter(s => !s.closed), SKIP = {}, any = m => { if (!m.size) throw SKIP; return pick(vals(m)); };
 const make = {
-  seat: () => ({ id: uid(), tables: [1 + rnd(14)], party: 1 + rnd(4), name: '' }), move: () => ({ sitting: any(D.sittings).id, tables: [1 + rnd(14)] }), leave: () => ({ sitting: any(D.sittings).id }),
+  seat: () => ({ id: uid(), tables: [1 + rnd(24)], party: 1 + rnd(4), name: '' }), move: () => ({ sitting: any(D.sittings).id, tables: [1 + rnd(24)] }), leave: () => ({ sitting: any(D.sittings).id }),
   order: () => { const type = pick(['table', 'table', 'table', 'collection', 'delivery']), s = pick(open()); const lines = Array.from({ length: 1 + rnd(rnd(4) ? 4 : 9) }, () => rnd(5) ? line() : setm()); return type === 'table' ? { id: uid(), type, sitting: (s || { id: uid() }).id, lines } : { id: uid(), type, name: 'Sam', phone: '07700900111', addr: '1 High St', src: 'Phone', lines }; },
   status: () => ({ order: any(D.orders).id, to: pick(['new', 'cooking', 'ready', 'done', 'done']) }), driver: () => ({ order: any(D.orders).id, driver: pick(['Dan', '']) }), void: () => { const o = any(D.orders); return { order: o.id, k: pick(o.lines || [{ k: uid() }]).k }; }, unsend: () => ({ order: any(D.orders).id }),
   disc: () => rnd(2) ? { sitting: any(D.sittings).id, pct: pick([0, 10, 50]) } : { order: any(D.orders).id, pct: 10 },
@@ -53,6 +53,6 @@ for (let n = 0; n < (+process.env.N || 500); n++) {
   D = real;
 }
 for (let i = 0; i < 10; i++) await db.rpc(owner, 'unlock', { pin: '9999' }); assert.match((await db.rpc(owner, 'unlock', { pin: '1234' })).error, /Too many/);
-const today = new Date().toISOString().slice(0, 10), rep = await db.rpc(owner, 'report', { k: boss.token, d1: today, d2: today }), cs = await db.rpc(owner, 'customers', { k: floor.token });
+const today = workday(Date.now()), rep = await db.rpc(owner, 'report', { k: boss.token, d1: today, d2: today }), cs = await db.rpc(owner, 'customers', { k: floor.token });
 assert.ok(rep.orders.length && rep.payments.length && cs[0].visits > 0); console.log({ agreed, refused, seen, customer: cs[0], order: rep.orders[0] });
 await db.pool.end();

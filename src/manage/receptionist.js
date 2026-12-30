@@ -35,7 +35,7 @@ export function whenIn(text) {
 const phoneIn = t => { const m = t.match(/\+?\d[\d ]{8,}\d/); return m ? m[0].trim() : ''; };
 const when = (d, t) => { const td = workday(now()); return `${d === td ? 'today' : d === addDays(td, 1) ? 'tomorrow' : dayLong(d)} at ${hm(t, 1)}`; };
 const isOpen = t => S().hours.eatIn.some(([a, b]) => t >= mins(a) && t <= mins(b) - 45);
-export function roomFor(day, time, party) { const near = vals(link.D.bookings).filter(b => b.day === day && ['booked', 'asked'].includes(b.state) && Math.abs(b.time - time) < 90); return sum(near, b => b.party) + party <= (S().rules.capacity || 40); }
+export function roomFor(day, time, party) { const near = vals(link.D.bookings).filter(b => b.day === day && ['booked', 'asked'].includes(b.state) && Math.abs(b.time - time) < 90); return sum(near, b => b.party) + party <= (S().rules.capacity || 108); }
 
 /* ---------- A call ---------- */
 // save(kind, details) stores what the call leads to. A test call in the live system is given one that stores nothing.

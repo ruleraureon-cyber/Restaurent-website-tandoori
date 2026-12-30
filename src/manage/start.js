@@ -8,11 +8,12 @@ export function cutFor(cat, grp, name) {
   if (/jalfrazi|khorai|chatoki|balti/i.test(name)) return 'karahi'; if (/mossala|passanda|butter/i.test(name)) return 'tikka-masala'; if (/kurma|kashmir|malaya|delight|badami/i.test(name)) return 'prawn-curry';
   return 'lamb-curry';
 }
-// Example floor until the owner arranges the real one
-export const PLAN = [[2, 9, 17], [4, 29, 17], [4, 50, 17], [2, 71, 17], [2, 91, 17], [6, 14, 50], [4, 38, 50], [4, 60, 50], [6, 84, 50], [2, 9, 83], [4, 29, 83], [2, 50, 83], [4, 71, 83], [2, 91, 83]].map(([seats, x, y], i) => ({ id: i + 1, seats, x, y }));
+// The owner's totals: 24 tables, 108 seats. Which tables have six is an example until the owner sets it.
+export const spot = i => ({ x: 9 + i % 6 * 16, y: 14 + Math.floor(i / 6) * 24 });
+export const PLAN = Array.from({ length: 24 }, (_, i) => ({ id: i + 1, seats: i < 18 ? 4 : 6, ...spot(i) }));
 const p = v => Math.round(v * 100);
 export const TEAM = { receptionist: true, orders: true, tables: true, stock: true, sales: true };
-export const RULES = { partyMax: 8, orderMax: 15000, refundMax: 0, supplyMax: 0, awayDays: 60, foodPct: 30, appPct: 25, capacity: 40 };
+export const RULES = { partyMax: 8, orderMax: 15000, refundMax: 0, supplyMax: 0, awayDays: 60, foodPct: 30, appPct: 25, capacity: 108 };
 export const beginning = (menu, web) => ({
   settings: { name: 'The Indian Cottage Tandoori', address: '74-76 High Street, Shoreham-by-Sea', phone: web.phone1, hours: web.hours, auto: true, team: TEAM, rules: RULES,
     setMeal: { price: p(web.setMeal.price), extra: p(web.setMeal.surcharge) }, collection: { pct: web.collection.discountPct, min: p(web.collection.min) },

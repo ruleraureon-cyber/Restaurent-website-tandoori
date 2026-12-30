@@ -92,7 +92,7 @@ function past(D, day) {
     const r = k => rnd(s * 13 + i * 7 + k), type = r(1) < .52 ? 'table' : r(1) < .78 ? 'collection' : 'delivery', src = type === 'table' ? 'Dining room' : r(2) < .5 ? 'Phone' : r(2) < .8 ? 'Just Eat' : 'Uber Eats', who = NAMES[Math.floor(r(3) ** 1.3 * NAMES.length)], covers = type === 'table' ? 2 + Math.floor(r(4) * 3) : 1 + Math.floor(r(4) * 2);
     const ls = []; for (let c = 0; c < covers; c++) { const m = mains[Math.floor(rnd(s + i * 3 + c) ** 1.7 * mains.length)], d = sides[Math.floor(r(9 + c) * sides.length)]; ls.push([m.name, 1, m.price], [d.name, 1, d.price]); }
     const sum = ls.reduce((t, l) => t + l[2], 0), amt = type === 'collection' ? Math.round(sum * .9) : sum, at = new Date(moment(day, r(12) < .14 ? 730 + Math.floor(r(5) * 80) : 1022 + Math.floor((r(5) + r(6)) / 2 * 350))).toISOString();
-    return { id: `past-${day}-${i}`, type, src, who: type === 'table' ? 'Table ' + (1 + Math.floor(r(7) * 14)) : who, phone: type === 'table' || r(11) > .3 ? '' : tel(who), amt, how: r(8) < .76 ? 'card' : 'cash', at, lines: ls, covers };
+    return { id: `past-${day}-${i}`, type, src, who: type === 'table' ? 'Table ' + (1 + Math.floor(r(7) * 24)) : who, phone: type === 'table' || r(11) > .3 ? '' : tel(who), amt, how: r(8) < .76 ? 'card' : 'cash', at, lines: ls, covers };
   });
 }
 export function practiceReport(D, d1, d2) {
