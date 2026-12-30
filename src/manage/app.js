@@ -7,6 +7,8 @@ import { forYou, forget, paperFile } from './office.js';
 import { beginning } from './start.js';
 import { evening, practiceMe, hurry, minutePasses, newOrder } from './practice.js';
 import { chat, tell, restart, STARTERS } from './assistant.js';
+// The setup code works however it is typed: small letters, spaces, any kind of dash or none
+const tidyCode = c => (c.toUpperCase().replace(/[^A-Z0-9]/g, '').match(/.{1,4}/g) || []).join('-');
 
 const NAV = [['dash', 'Dashboard'], ['orders', 'Orders and tables', 'Orders'], ['inbox', 'Inbox'], ['menu', 'Menu'], ['people', 'People', '', 1], ['reports', 'Reports', '', 1], ['settings', 'Settings', '', 1]];
 const PRACTICE = !!document.documentElement.dataset.practice, home = () => can('dash') ? 'dash' : 'orders';
@@ -133,7 +135,7 @@ async function gform(k, f, el) {
     if (k === 'up') { if (await account.up(f.email.trim(), f.password)) return begin(); gate = { v: 'in', email: f.email, good: 'Check your email and open the link in it. Then sign in here.' }; }
     if (k === 'forgot') { await account.forgot(f.email.trim()); gate = { v: 'in', email: f.email, good: 'If that address has an account, a link is on its way.' }; }
     if (k === 'newpw') { await account.password(f.password); return begin(); }
-    if (k === 'setup') { const [m, w] = await load(); await rpc('setup', { code: f.code, name: f.name.trim(), pin: f.pin, start: beginning(m, w) }); await desk.unlock(f.pin); enter(); toast('The restaurant is open'); return draw(); }
+    if (k === 'setup') { const [m, w] = await load(); await rpc('setup', { code: tidyCode(f.code), name: f.name.trim(), pin: f.pin, start: beginning(m, w) }); await desk.unlock(f.pin); enter(); toast('The restaurant is open'); return draw(); }
   } catch (e) { gate = { v: keep, email: f.email, bad: e.message === 'Failed to fetch' ? 'No connection. Try again.' : e.message }; }
   draw();
 }
