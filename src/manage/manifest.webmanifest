@@ -1,0 +1,1 @@
+{ "name": "The Indian Cottage Tandoori, manager", "short_name": "The Cottage", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#160a0b", "theme_color": "#160a0b", "icons": [{ "src": "../img/icon-180.png", "sizes": "180x180", "type": "image/png" }] }
